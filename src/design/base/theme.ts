@@ -8,7 +8,7 @@ import { theme as antdTheme, type ThemeConfig } from 'antd';
 import type { DesignConfig, ResolvedBrand, StyleContext, StyleModule, ThemeMode } from './types';
 import { resolveBrand } from './brand';
 import { BUTTON_TEXT, CONTROL_SIZES, TOUCH_CONTROL_SIZES, gapOf, radiusOf, radiusVars } from './scales';
-import { alpha, ensureContrast, isHex, luminance, mix, neutralTone, softTone } from './color';
+import { alpha, ensureContrast, isHex, luminance, mix, neutralTone, softTone, toHex } from './color';
 
 export const BASE_FONT =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -69,7 +69,8 @@ export function baseTheme(ctx: StyleContext, bodyFont: string): ThemeConfig {
         iconSize: 16,
         activeBarBorderWidth: 0,
       },
-      Card: { headerFontSize: 15, headerHeight: 52, bodyPadding: 22 },
+      // Head and body share one side padding, so a card's title, tabs and content start on one line (UX24).
+      Card: { headerFontSize: 16, headerHeight: 52, headerPadding: 24, bodyPadding: 24 },
       // The label on a primary fill (dark ink for a light brand colour). Only here, not in the global
       // colorTextLightSolid, which antd also uses on dark surfaces (tooltips, avatars, solid tags).
       Button: { ...BUTTON_TEXT, fontWeight: 600, primaryShadow: 'none', defaultShadow: 'none', dangerShadow: 'none', primaryColor: ctx.brand.onPrimary },
@@ -149,12 +150,29 @@ function compose(cfg: DesignConfig, mode: ThemeMode, opts: BuildOptions = {}) {
   if (extra.length) brand.notes.push(...extra);
   const fonts = typeof style?.fonts === 'function' ? style.fonts(variants) : style?.fonts;
   const bodyFont = fontStack(brand.bodyFont ?? fonts?.body);
-  const styled = mergeTheme(baseTheme(ctx, bodyFont), style?.theme(ctx));
+  const styled = withInfoTone(mergeTheme(baseTheme(ctx, bodyFont), style?.theme(ctx)), brand);
   const merged = withTagTones(withFieldStates(opts.touch ? withTouchSizes(styled) : styled));
   // badge red: the white number at 4.5:1 or more (antd's #FF4D4F gives 3.3:1); a style's own Badge colour wins
   const red = typeof merged.token?.colorError === 'string' ? merged.token.colorError : '#FF4D4F';
   merged.components = { ...merged.components, Badge: { colorError: ensureContrast(red, '#FFFFFF', 4.8), ...merged.components?.Badge } };
   return { style, variants, brand, ctx, bodyFont, fonts, theme: merged };
+}
+
+/** Info is not a warning (references/ux-layout.md UX46). Info notices, the "processing" tag and its tiles take the
+ *  brand colour, which works while the brand is a cool hue. A red, orange, yellow or green brand would make "we are
+ *  checking your request" read as an error, a warning or a success, so the resolver hands info a calm blue
+ *  (`brand.info`). Here the seed is set and every info token a style derived from the brand is dropped, so antd
+ *  derives the whole info ramp from the blue. Links stay in the brand colour. */
+function withInfoTone(theme: ThemeConfig, brand: ResolvedBrand): ThemeConfig {
+  if (brand.info === brand.primary) return theme;
+  const strip = (o: object | undefined) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => !/^colorInfo/.test(k)));
+  const components: Record<string, object> = { ...theme.components };
+  for (const name of ['Tag', 'Alert', 'Message', 'Notification', 'Result', 'Badge', 'Timeline']) {
+    if (components[name]) components[name] = strip(components[name]);
+  }
+  const before = antdTheme.getDesignToken(theme);
+  const link = { colorLink: before.colorLink, colorLinkHover: before.colorLinkHover, colorLinkActive: before.colorLinkActive };
+  return { ...theme, token: { ...link, ...strip(theme.token), colorInfo: brand.info }, components: components as ThemeConfig['components'] };
 }
 
 const FIELDS = ['Input', 'InputNumber', 'Select', 'DatePicker', 'Mentions', 'Cascader', 'TreeSelect', 'Form'] as const;
@@ -167,16 +185,33 @@ export function fieldInks(theme: ThemeConfig): { error: string; warning: string 
   return { error: ink(t.colorError), warning: ink(t.colorWarning) };
 }
 
+/** A colour as hex: an rgb(a) ink (antd's own are translucent) is laid over `bg`. */
+function solid(c: unknown, bg: string): string | undefined {
+  if (isHex(c)) return c;
+  const m = typeof c === 'string' ? /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+))?/.exec(c) : null;
+  return m ? mix(bg, toHex({ r: +m[1], g: +m[2], b: +m[3] }), m[4] === undefined ? 1 : +m[4]) : undefined;
+}
+
 /** Field states (UX32), for every style: the line, message and focus ring of an invalid or warning field take one
  *  status ink that reads 4.5:1 (antd's hover border and amber fail 3:1); field icons keep the secondary ink instead of
- *  turning red. What a style sets itself wins. */
+ *  turning red; the placeholder reads 4.5:1 on the field's plate (UX21; antd's is under 2:1). What a style sets
+ *  itself wins. */
 function withFieldStates(theme: ThemeConfig): ThemeConfig {
   const { error, warning } = fieldInks(theme);
-  const icon = antdTheme.getDesignToken(theme).colorTextSecondary;
+  const t = antdTheme.getDesignToken(theme);
+  const icon = t.colorTextSecondary;
+  const card = t.colorBgContainer;
+  const input = (theme.components?.Input ?? {}) as Record<string, unknown>;
+  // the plate at rest and focused, and under the status wash of an invalid field (at most 12 %)
+  const plates = (isHex(card) ? [input.colorBgContainer, input.activeBg, card].map((c) => solid(c, card)).filter(isHex) : [])
+    .flatMap((p) => [p, ...[error, warning].filter(isHex).map((s) => mix(p, s, 0.12))]);
+  const start = isHex(card) ? solid(t.colorTextPlaceholder, card) : undefined;
+  const placeholder = start && plates.reduce((c, bg) => ensureContrast(c, bg, 4.5), start);
   const status = {
     colorError: error, colorErrorBorderHover: error, colorWarning: warning, colorWarningBorderHover: warning,
     ...(isHex(error) ? { errorActiveShadow: `0 0 0 2px ${alpha(error, 0.28)}` } : {}),
     ...(isHex(warning) ? { warningActiveShadow: `0 0 0 2px ${alpha(warning, 0.28)}` } : {}),
+    ...(placeholder ? { colorTextPlaceholder: placeholder } : {}),
   };
   const components: Record<string, object> = { ...theme.components };
   for (const name of FIELDS) components[name] = { ...status, ...(components[name] ?? {}) };
@@ -276,6 +311,8 @@ export function buildDesign(cfg: DesignConfig, mode: ThemeMode, opts: BuildOptio
     // Field status inks (UX32): the line, ring and tint of an invalid or warning field; a style may set its own.
     '--ds-field-error': field.error,
     '--ds-field-warning': field.warning,
+    // The space between a field's prefix or suffix icon and its text, at every control size (UX32).
+    '--ds-field-affix-gap': '8px',
     // Tag pairs (UX33): a status fill that stands off the card and the page, and its label at 4.5:1.
     ...tagTones(theme),
     ...tabTones(theme),

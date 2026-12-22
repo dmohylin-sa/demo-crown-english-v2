@@ -2,9 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { Button, Drawer, Flex, Grid } from 'antd';
 import { FilterOutlined } from '@ant-design/icons';
 
-// One "Filter" button that opens the filters in a drawer (references/ux-layout.md UX10). `FilterBar` uses it when its
-// filters do not fit the row (a narrow window, a phone, more filters than its inline limit); a list may also use it
-// on its own. The button shows how many filters are on.
+// One "Filter" button that opens the filters in a full-width sheet on a phone (references/ux-layout.md UX10).
+// `FilterBar` uses it below md only: on a desktop filters are dropdowns above the list, and the ones that do not fit
+// open in a small panel under "More filters", never in a side panel. Do not use it on its own on a desktop.
+// The button shows how many filters are on.
 
 type FilterDrawerProps = {
   children: ReactNode;

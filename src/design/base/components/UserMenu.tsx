@@ -8,8 +8,11 @@ import { useThemeMenuItem } from './ThemeToggle';
 // the role, the theme switch and Sign out live in its menu, never in the header bar (no name, role tag or chevron
 // beside the avatar). A dropdown on larger screens, a bottom sheet on a phone (UX16). On a phone it also lists the
 // header tools that fold away there (`tools`, the same entries as the HeaderAction buttons).
+// The menu is easy to read: its head is the avatar (the photo when there is one) with the name and ONE line under
+// it (the role; the email only when no role is given), and every row has an icon, with room between the rows. How
+// the person signed in, the last sign-in or the plan are facts of the account page, not small text in this menu.
 //
-//   <UserMenu name="Dana Ruiz" role="Admin" email="dana@northwind.example"
+//   <UserMenu name="Dana Ruiz" role="Admin" avatar={me.photo}
 //     items={[{ key: 'account', icon: <UserOutlined />, label: 'My account', onClick: () => navigate('/account') }]}
 //     tools={[{ key: 'help', icon: <QuestionCircleOutlined />, label: <a href={url} target="_blank" rel="noopener noreferrer">Help</a> }]}
 //     onSignOut={signOut} />
@@ -18,14 +21,15 @@ type Item = NonNullable<MenuProps['items']>[number];
 
 type UserMenuProps = {
   name: string;
-  /** Role or plan, plain text under the name in the menu head (never a tag in the header). */
+  /** The one line under the name in the menu head: the role, or the role and the company ("Admin, Northwind"). */
   role?: ReactNode;
+  /** Shown under the name only when there is no `role`: the head carries one line, not two. */
   email?: string;
   /** Avatar letters; default: the first letters of the first two words of the name. */
   initials?: string;
   /** Avatar image URL. */
   avatar?: string;
-  /** Rows between the head and the theme row: My account, Settings ... */
+  /** Rows between the head and the theme row: My account, Settings ... Give every row an `icon`. */
   items?: Item[];
   /** Header tools that fold away on a phone; shown in this menu on a phone only. */
   tools?: Item[];
@@ -55,9 +59,13 @@ export default function UserMenu({ name, role, email, initials, avatar, items = 
       type: 'group',
       label: (
         <span className="user-menu-head">
-          <span className="user-menu-name">{name}</span>
-          {role ? <span className="user-menu-meta">{role}</span> : null}
-          {email ? <span className="user-menu-meta">{email}</span> : null}
+          <Avatar size={40} src={avatar} className="user-menu-avatar" aria-hidden="true">
+            {initials ?? initialsOf(name)}
+          </Avatar>
+          <span className="user-menu-id">
+            <span className="user-menu-name">{name}</span>
+            {role || email ? <span className="user-menu-meta">{role ?? email}</span> : null}
+          </span>
         </span>
       ),
     },
@@ -68,7 +76,7 @@ export default function UserMenu({ name, role, email, initials, avatar, items = 
     ...(onSignOut ? [{ type: 'divider' } as Item, { key: 'sign-out', icon: <LogoutOutlined />, label: 'Sign out', onClick: onSignOut }] : []),
   ];
   return (
-    <ResponsiveMenu menu={{ items: menuItems }} title="Account" open={open} onOpenChange={onOpenChange}>
+    <ResponsiveMenu menu={{ items: menuItems, className: 'user-menu-list' }} title="Account" open={open} onOpenChange={onOpenChange}>
       <Button type="text" shape="circle" className="user-menu-trigger header-icon" aria-label={`Account menu: ${name}`} loading={loading}>
         {loading ? null : (
           <Avatar size={30} src={avatar} className="user-menu-avatar">

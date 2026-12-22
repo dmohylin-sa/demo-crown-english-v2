@@ -11,7 +11,8 @@ import ClampText from './ClampText';
 // bottom as picture, name and status, description, tags, footer.
 
 type EntityCardProps = Omit<CardProps, 'actions'> & {
-  /** The card's controls, right-aligned, primary (if any) last. Same controls in the same order on every card. */
+  /** The card's controls, right-aligned: a link first, the main action last, as a default button (UX6, UX20).
+   *  Same controls in the same order on every card. */
   footer?: ReactNode;
   /** A short note on the left of the footer: a date, a count, or why a control is missing ("No files yet"). */
   note?: ReactNode;

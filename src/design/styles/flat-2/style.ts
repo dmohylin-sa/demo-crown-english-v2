@@ -426,8 +426,9 @@ function derive(ctx: StyleContext) {
     if (!dark) {
       const g2 = turn(mixOk(P, WHITE, 0.2), 25);
       canvasGlows =
-        `radial-gradient(55vw 55vw at 0% 0%, ${alpha(P, 0.12)}, ${alpha(P, 0.05)} 50%, transparent 100%), ` +
-        `radial-gradient(55vw 55vw at 100% 100%, ${alpha(g2, 0.11)}, ${alpha(g2, 0.05)} 50%, transparent 100%)`;
+        // A trace of the brand, not a tinted page: a warm brand at more than this turns the ground beige.
+        `radial-gradient(55vw 55vw at 0% 0%, ${alpha(P, 0.07)}, ${alpha(P, 0.025)} 50%, transparent 100%), ` +
+        `radial-gradient(55vw 55vw at 100% 100%, ${alpha(g2, 0.06)}, ${alpha(g2, 0.025)} 50%, transparent 100%)`;
     } else {
       // D2: the stops sit at L 0.21 (below the card); strength is chroma, kept in gamut.
       const cap = 0.042 + 0.08 * clamp01((60 - Math.abs(pl.h - 280)) / 30);

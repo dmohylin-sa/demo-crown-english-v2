@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { createContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useFillHeight } from './useFillHeight';
 import { Card, Grid, type CardProps } from 'antd';
 
@@ -22,12 +22,17 @@ import { Card, Grid, type CardProps } from 'antd';
 //   </TableCard>
 //
 // With tabs, the `toolbar` sits on the tabs' row (tabs left, search and filters right) while there is room, so the
-// card spends one row on its controls, not two; on a phone it goes under the tabs. `note` is one muted line at the
+// card spends one row on its controls, not two. When the filters would not fit beside the tabs as dropdowns, the
+// toolbar takes its own row under the tabs instead of hiding them (UX10); on a phone it goes under the tabs. `note` is one muted line at the
 // bottom left of the card, on the pagination's line: what the list is ("Read-only log"), not a banner above it.
 //
 // It re-fits when the page content above it changes height (it watches `.content-wrap`).
 
 export type TableCardScroll = { x: 'max-content'; y?: number };
+
+/** A FilterBar in the card's toolbar reports the width its row needs, so the card can tell whether it fits beside
+ *  the tabs. */
+export const ToolbarNeedContext = createContext<((width: number) => void) | null>(null);
 
 type TableCardProps = Omit<CardProps, 'children'> & {
   children: (scroll: TableCardScroll) => ReactNode;
@@ -49,20 +54,43 @@ export default function TableCard({ children, toolbar, note, fill = true, minHei
 
   const filled = on && height !== undefined;
   const scroll: TableCardScroll = filled ? { x: 'max-content', y: height } : { x: 'max-content' };
-  // Tabs and the toolbar share one row from lg, when the tab bar has no other extra content.
-  const inTabs = !!toolbar && !!tabList?.length && tabBarExtraContent === undefined && screens.lg === true;
+  // The widest need the toolbar has reported (kept, so moving the toolbar between the two rows cannot flip-flop),
+  // and the room beside the tabs.
+  const [need, setNeed] = useState(0);
+  const [room, setRoom] = useState(0);
+  const report = useRef((width: number) => setNeed((n) => Math.max(n, Math.ceil(width)))).current;
+  const hasTabs = !!tabList?.length;
+  useLayoutEffect(() => {
+    const card = ref.current;
+    if (!card || !hasTabs) return;
+    const measure = () => {
+      const head = card.querySelector<HTMLElement>(':scope > .ant-card-head');
+      const list = card.querySelector<HTMLElement>(':scope > .ant-card-head .ant-tabs-nav-list');
+      if (!head || !list) return;
+      const cs = getComputedStyle(head);
+      setRoom(head.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - list.offsetWidth - 16);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [hasTabs]);
+  // Tabs and the toolbar share one row from lg, when the tab bar has no other extra content and the toolbar's
+  // filters fit there as dropdowns.
+  const inTabs = !!toolbar && hasTabs && tabBarExtraContent === undefined && screens.lg === true && (need === 0 || room === 0 || room >= need);
+  const bar = toolbar ? <ToolbarNeedContext value={report}>{toolbar}</ToolbarNeedContext> : null;
   return (
     <Card
       ref={ref}
       {...rest}
       tabList={tabList}
-      tabBarExtraContent={inTabs ? <div className="table-card-toolbar is-in-tabs">{toolbar}</div> : tabBarExtraContent}
+      tabBarExtraContent={inTabs ? <div className="table-card-toolbar is-in-tabs">{bar}</div> : tabBarExtraContent}
       // Card tabs at the control size of the page (UX22): antd's card tabs default to large.
       tabProps={{ size: 'middle', ...tabProps }}
       className={['table-card', filled ? 'is-fill' : '', inTabs ? 'has-tab-toolbar' : '', note ? 'has-note' : '', className].filter(Boolean).join(' ')}
       style={filled ? { ...style, height } : style}
     >
-      {toolbar && !inTabs ? <div className="table-card-toolbar">{toolbar}</div> : null}
+      {toolbar && !inTabs ? <div className="table-card-toolbar">{bar}</div> : null}
       {children(scroll)}
       {note ? <div className="table-card-note">{note}</div> : null}
     </Card>

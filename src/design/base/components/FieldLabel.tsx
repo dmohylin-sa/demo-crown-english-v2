@@ -5,8 +5,8 @@ import ClampText from './ClampText';
 // Field head (references/ux-layout.md UX21): the label, its required or optional mark, and one line of description
 // under it, above the input. Every field has a description, so fields that share a row keep their inputs on one
 // line. The description is cut to one line ("...", full text on hover); on a phone, where fields stack in one
-// column, it wraps instead.
-//   Standalone:    <FieldLabel required hint="Your order or ticket number.">Customer ref</FieldLabel><Input />
+// column, it wraps instead. The input adds a placeholder (an example or a format), never the label again (UX21).
+//   Standalone:    <FieldLabel required hint="Your order or ticket number.">Customer ref</FieldLabel><Input placeholder="e.g. ORD-1042" />
 //   In a Form:     <Form layout="vertical" requiredMark={false}>
 //                    <Form.Item name="ref" rules={[...]} label={<FieldLabel required hint="...">Customer ref</FieldLabel>}>
 //   (the label draws the required mark, so the Form turns antd's own mark off).

@@ -8,16 +8,19 @@
    Style modules restyle the hooks below under :root[data-design-style="<id>"]:
      shell   .app-sider .sider-brand .app-header .brand .brand-mark .brand-name .content-wrap
      header  .header-tools .header-icon .header-status-dot .user-menu-avatar .user-menu-head (UX27)
+             .header-tasks .header-task (the role's main task, UX27) .user-menu-list .user-menu-id
      blocks  .hero .eyebrow .section-title .section-desc .icon-chip .avatar-initials
      data    .metric-card .metric-label .metric-value .metric-sub .metric-chip .rail* .bar-list-bar
              .status-count (.is-tinted .is-zero .is-active) .status-count-tint .status-count-label
              .status-count-icon .status-count-value .status-count-sub (UX23: tinted blocks)
              .time-chart* (UX30: charts over time; tones from --ds-chart-*)
      lists   .filter-bar .filter-bar-search .filter-bar-item .filter-bar-clear .filter-bar-extra (UX10)
+     records .fact-list (UX43: label and value side by side) .step-layout (UX44: a long form in steps)
+             .stage-bar (UX24: stages in a cell) .row-expand (UX24: a row's details)
      pages   .table-card (UX24: a page's one table fills the page height; tabs for several lists)
              .ds-drawer .drawer-head .drawer-actions (UX26: side panels)
      forms   .ant-form-item-explain (UX31: one message, air below it); field states and autofill (UX32:
-             --ds-field-status for a style's status line, wash and ring)
+             --ds-field-status for a style's status line, wash and ring; --ds-field-affix-gap, icon to text)
      nav     :root[data-nav="pinned"] (dense nav, references/ux-layout.md UX8): a style that floats
              .app-sider must attach it to the screen edge, top to bottom, under this attribute
      antd    .ant-card .ant-btn .ant-input .ant-select .ant-table .ant-tag .ant-menu ...
@@ -82,10 +85,22 @@ span.header-status:focus-visible { outline: 2px solid var(--ant-color-primary); 
 @keyframes ds-status-pulse { 50% { opacity: 0.35; } }
 /* The user menu: one avatar button; name, role, theme and sign-out live in its menu (UX27). */
 .user-menu-trigger.ant-btn { padding: 0; }
-.user-menu-avatar.ant-avatar { background: var(--ant-color-fill-secondary); color: var(--ant-color-text-heading); font-size: 12px; font-weight: 700; }
-.user-menu-head { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 4px; min-width: 200px; max-width: 280px; }
-.user-menu-name { font-size: 14px; font-weight: 600; color: var(--ant-color-text-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.user-menu-meta { font-size: 12.5px; font-weight: 400; color: var(--ant-color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-menu-avatar.ant-avatar { flex: none; background: var(--ds-tag-neutral-bg, var(--ant-color-fill-secondary)); color: var(--ant-color-text-heading); font-size: 12px; font-weight: 700; }
+/* The menu's head: the avatar, the name and one line under it. Rows have an icon each and room between them. */
+.user-menu-head { display: flex; align-items: center; gap: 12px; padding: 4px 0 6px; min-width: 216px; max-width: 300px; }
+.user-menu-head .user-menu-avatar.ant-avatar { font-size: 14px; }
+.user-menu-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.user-menu-name { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--ant-color-text-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-menu-meta { font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--ant-color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-menu-list.ant-dropdown-menu { padding: 8px; }
+.user-menu-list.ant-dropdown-menu .ant-dropdown-menu-item { align-items: flex-start; padding-block: 9px; }
+.user-menu-list.ant-dropdown-menu .ant-dropdown-menu-item + .ant-dropdown-menu-item { margin-top: 2px; }
+/* An icon stays on its row's first line when the label wraps. */
+.user-menu-list.ant-dropdown-menu .ant-dropdown-menu-item > .anticon { flex: none; font-size: 16px; margin-inline-end: 12px; margin-block-start: calc((var(--ant-font-size, 14px) * var(--ant-line-height, 1.5714) - 16px) / 2); }
+.user-menu-list .menu-switch-row { gap: 12px; }
+.user-menu-list .menu-switch-icon { min-width: 16px; font-size: 16px; }
+/* The role's main task in the header (HeaderTask, UX27): left of the tools, a little apart from them. */
+.header-tasks { display: flex; align-items: center; gap: 8px; flex: none; margin-inline-end: 8px; }
 /* A toggle row inside a menu (the theme switch, UX27): it looks like a menu item and keeps the menu open. */
 :is(.ant-dropdown-menu, .ant-menu) :is(.ant-dropdown-menu-item-group-title, .ant-menu-item-group-title):has(> .menu-switch-row) { color: inherit; }
 .menu-switch-row { display: flex; align-items: center; gap: 8px; min-height: 22px; cursor: pointer; font-size: 14px; font-weight: 400; line-height: 22px; color: var(--ant-color-text); }
@@ -103,7 +118,7 @@ span.header-status:focus-visible { outline: 2px solid var(--ant-color-primary); 
 .brand-logo { height: 28px; width: auto; display: block; }
 
 /* Sticky, full height; the brand stays on top and the menu scrolls under it. On a phone the sider opens
-   under the header from its menu button (SKILL.md shell). It stacks above the header, so a header band never
+   under the header from its menu button (references/shell.md). It stacks above the header, so a header band never
    clips the sider's shadow. */
 .app-sider { position: sticky; top: 0; height: 100vh; z-index: 11; }
 .app-sider > .ant-layout-sider-children { display: flex; flex-direction: column; }
@@ -147,9 +162,10 @@ span.header-status:focus-visible { outline: 2px solid var(--ant-color-primary); 
 
 /* ---- Typography rhythm ---- */
 h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
-.eyebrow { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ant-color-primary); }
+/* The type scale (UX45): nothing under 12 px; a section title is clearly larger than a field label. */
+.eyebrow { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ant-color-primary); }
 .section-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; margin: 0; color: var(--ant-color-text-heading); }
-.section-desc { margin: 2px 0 0; font-size: 13.5px; color: var(--ant-color-text-secondary); }
+.section-desc { margin: 2px 0 0; font-size: 14px; color: var(--ant-color-text-secondary); }
 
 /* ---- Count badges ---- */
 .ant-badge .ant-badge-count { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -165,6 +181,26 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 }
 /* The tab or segment that is on carries the weight (UX33). */
 .ant-segmented .ant-segmented-item-selected, .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn { font-weight: 600; }
+/* One tab look in the app (UX33): in the Default look, Tabs take the Segmented control's track and plate, so a page
+   never shows line tabs in one place and a track in another. A style module draws both its own way. */
+:root[data-design-style="default"] .ant-tabs:not(.ant-tabs-card) > .ant-tabs-nav::before { border-bottom-color: transparent; }
+:root[data-design-style="default"] .ant-tabs:not(.ant-tabs-card) .ant-tabs-nav-list { padding: 3px; border-radius: var(--ant-border-radius, 8px); background: var(--ds-tab-track); }
+:root[data-design-style="default"] .ant-tabs:not(.ant-tabs-card) .ant-tabs-tab { margin: 0; padding: 5px 12px; border-radius: calc(var(--ant-border-radius, 8px) - 2px); }
+:root[data-design-style="default"] .ant-tabs:not(.ant-tabs-card) .ant-tabs-tab + .ant-tabs-tab { margin-inline-start: 0; }
+:root[data-design-style="default"] .ant-tabs:not(.ant-tabs-card) .ant-tabs-tab.ant-tabs-tab-active { background: var(--ds-tab-thumb); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12); }
+:root[data-design-style="default"] .ant-tabs:not(.ant-tabs-card) .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn { color: var(--ant-color-text-heading); }
+:root[data-design-style="default"] .ant-tabs:not(.ant-tabs-card) .ant-tabs-ink-bar { display: none; }
+/* A track in a card head keeps air around it (UX33): 12 px from the card's top edge and 12 px to the head's
+   divider. antd's line tabs needed none: their labels carried the padding the track's tabs gave up. */
+:root[data-design-style="default"] .ant-card-head > .ant-card-head-tabs:not(.ant-tabs-card) { margin-bottom: -16px; }
+:root[data-design-style="default"] .ant-card-head > .ant-card-head-tabs:not(.ant-tabs-card) > .ant-tabs-nav { padding-block: 12px; }
+@media (hover: hover) {
+  :root[data-design-style="default"] .ant-tabs:not(.ant-tabs-card) .ant-tabs-tab:not(.ant-tabs-tab-active):not(.ant-tabs-tab-disabled):hover { background: color-mix(in srgb, var(--ds-tab-thumb) 55%, transparent); }
+}
+/* Icon boxes stand off the card and the page (UX33): a brand tint strong enough to read as a box. */
+/* Declared where antd's variables live (its css-var scopes), not on :root: a custom property that reads
+   var(--ant-...) on :root is invalid there, and every chip below it would inherit nothing and sit bare. */
+[class*="css-var-"] { --ds-chip-primary-bg: color-mix(in srgb, var(--ant-color-primary) 20%, var(--ant-color-bg-container, #fff)); }
 
 /* ---- Buttons of the Default look: a little volume on the primary (a soft top light and a 1 px lift) ----
    A style module draws its own depth (Flat stays flat; Flat 2.0 and Glass have the Effects setting). */
@@ -178,6 +214,18 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
   top: 18px; inset-inline-end: 18px; width: 32px; height: 32px; border-radius: 50%;
 }
 .ant-modal .ant-modal-title { padding-inline-end: 40px; }
+/* A confirm opens in the middle of the screen (DesignProvider) and reads as one centred block (UX34): a large icon
+   in a tinted circle, the question, the consequence, then the two buttons side by side. */
+.ant-modal-confirm .ant-modal-confirm-body { flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.ant-modal-confirm .ant-modal-confirm-body > .anticon {
+  width: 56px; height: 56px; margin: 0; border-radius: 50%; font-size: 26px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.ant-modal-confirm .ant-modal-confirm-body .ant-modal-confirm-paragraph { max-width: 100%; align-items: center; }
+.ant-modal-confirm .ant-modal-confirm-title { padding-inline-end: 0; }
+.ant-modal-confirm .ant-modal-confirm-btns { display: flex; justify-content: center; gap: 8px; text-align: center; }
+.ant-modal-confirm .ant-modal-confirm-btns > .ant-btn { flex: 0 1 180px; margin-inline-start: 0 !important; }
 
 /* ---- Alerts: the icon stays on the first line when the text wraps (UX34) ---- */
 .ant-alert:not(.ant-alert-with-description) { align-items: flex-start; }
@@ -192,11 +240,34 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 /* A sorted column is marked by the arrow in its header, not by a tinted column (UX34). */
 .ant-table-wrapper .ant-table-thead th.ant-table-column-sort { background: var(--ant-table-header-bg); }
 .ant-table-wrapper td.ant-table-column-sort:not(.ant-table-cell-fix) { background: transparent; }
+/* The sort arrow sits right after its label, not at the far edge of the column where it reads as the next column's
+   (UX24). A right- or centre-aligned column keeps its side. */
+.ant-table-wrapper .ant-table-column-sorters { justify-content: flex-start; gap: 2px; }
+.ant-table-wrapper .ant-table-column-sorters > .ant-table-column-title { flex: 0 1 auto; }
+.ant-table-wrapper th[style*="text-align: right"] .ant-table-column-sorters { justify-content: flex-end; }
+.ant-table-wrapper th[style*="text-align: center"] .ant-table-column-sorters { justify-content: center; }
+/* A row's details open under it as part of the row (UX24): the same surface, no line between the two; the chevron
+   (ExpandToggle, set for every table by DesignProvider) points down and turns up when open. */
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-expanded-row > td { background: transparent; }
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-row:has(+ tr.ant-table-expanded-row:not([style*="display: none"])) > td { border-bottom-color: transparent; }
+.row-expand {
+  all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 12px; color: var(--ant-color-text-secondary);
+}
+.row-expand.is-empty { cursor: default; }
+.row-expand > .anticon { transition: transform 0.16s ease; }
+.row-expand.is-open > .anticon { transform: rotate(180deg); }
+@media (hover: hover) { button.row-expand:hover { background: var(--ant-color-fill-secondary); color: var(--ant-color-text); } }
+button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 1px; }
+/* Small remove and clear controls are easy to hit (UX22): 24 px of target around a 12 px glyph. */
+.ant-select .ant-select-clear, .ant-picker .ant-picker-clear { font-size: 14px; }
+.ant-select .ant-select-selection-item-remove, .ant-tag .ant-tag-close-icon { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; min-height: 20px; margin-inline: 2px -4px; font-size: 12px; border-radius: 50%; }
+@media (hover: hover) { :is(.ant-select .ant-select-selection-item-remove, .ant-tag .ant-tag-close-icon):hover { background: color-mix(in srgb, currentColor 14%, transparent); } }
 /* Rows change colour at once on hover and selection: a fade trails the pointer */
 :root .ant-table-wrapper .ant-table-tbody > tr > td { transition: none; }
 /* Each table is its own stacking context: pinned cells (z-index 15+) stay under the sticky header */
 .ant-table-wrapper { isolation: isolate; }
-.ant-table-thead > tr > th { text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; font-weight: 700; }
+.ant-table-thead > tr > th { text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; font-weight: 700; }
 .ant-table-tbody > tr.is-clickable { cursor: pointer; } /* opt in: rowClassName={() => 'is-clickable'} */
 .avatar-initials {
   width: 38px; height: 38px; border-radius: 11px; flex: none;
@@ -227,22 +298,22 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 /* ---- Metric tiles (MetricCard) ---- */
 .metric-card > .ant-card-body { padding: 18px; }
 .metric-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.metric-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; color: var(--ant-color-text-secondary); }
+.metric-label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; color: var(--ant-color-text-secondary); }
 .metric-value { font-size: 27px; font-weight: 700; line-height: 1.1; margin-top: 7px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ant-color-text-heading); }
-.metric-sub { font-size: 12px; margin-top: 5px; color: var(--ant-color-text-secondary); }
+.metric-sub { font-size: 13px; margin-top: 5px; color: var(--ant-color-text-secondary); }
 /* Tiles in one row keep one height (UX18): one-line label and sub line ending in "...", the tile fills its column. */
 .metric-card, .status-count { height: 100%; }
 .metric-label, .metric-sub { display: block; max-width: 100%; }
-.metric-label.ant-typography, .metric-sub.ant-typography { color: inherit; }
+.metric-label.ant-typography { color: inherit; }
 .metric-sub.ant-typography { color: var(--ant-color-text-secondary); }
 .metric-chip {
   width: 42px; height: 42px; border-radius: 13px; flex: none;
   display: inline-flex; align-items: center; justify-content: center; font-size: 19px;
-  color: var(--ant-color-text-heading); background: var(--ant-color-fill-secondary);
+  color: var(--ant-color-text-heading); background: var(--ds-tag-neutral-bg, var(--ant-color-fill-secondary));
 }
 .metric-card.tone-primary .metric-value,
 .metric-card.tone-primary .metric-chip { color: var(--ant-color-primary); }
-.metric-card.tone-primary .metric-chip { background: var(--ant-color-primary-bg); }
+.metric-card.tone-primary .metric-chip { background: var(--ds-chip-primary-bg); }
 
 /* ---- Status count (StatusCount, UX23): a stat tile of the MetricCard family with a status tint ----
    One tile skeleton in the app: the label, the number in the heading ink, one line under it, the icon chip on the
@@ -269,7 +340,7 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 .icon-chip {
   width: 46px; height: 46px; border-radius: 14px;
   display: inline-flex; align-items: center; justify-content: center; font-size: 22px;
-  color: var(--ant-color-primary); background: var(--ant-color-primary-bg);
+  color: var(--ant-color-primary); background: var(--ds-chip-primary-bg);
 }
 
 /* ---- Bar list (BarList): one measure by category ---- */
@@ -287,7 +358,7 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 .time-chart-svg { display: block; overflow: visible; touch-action: pan-y; }
 .time-chart-grid { stroke: var(--ant-color-border-secondary); stroke-width: 1; shape-rendering: crispEdges; }
 .time-chart-base { stroke: var(--ant-color-border); stroke-width: 1; shape-rendering: crispEdges; }
-.time-chart-tick { font-size: 11px; fill: var(--ant-color-text-secondary); font-variant-numeric: tabular-nums; }
+.time-chart-tick { font-size: 12px; fill: var(--ant-color-text-secondary); font-variant-numeric: tabular-nums; }
 .time-chart-svg g.is-dim { opacity: 0.45; }
 .time-chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .time-chart-area { opacity: 0.1; }
@@ -302,6 +373,8 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
   position: absolute; top: 0; z-index: 2; width: 200px; pointer-events: none;
   padding: 8px 10px; border-radius: 8px; font-size: 12.5px;
   background: var(--ant-color-bg-elevated); color: var(--ant-color-text); box-shadow: var(--ant-box-shadow-secondary);
+  /* An outline, so the tooltip stands off the chart and the card in every style (flat ones have no shadow). */
+  border: 1px solid var(--ds-edge, var(--ant-color-border));
 }
 .time-chart-tip-head { margin-bottom: 4px; font-weight: 600; color: var(--ant-color-text-heading); }
 .time-chart-tip-row { display: grid; grid-template-columns: 12px auto 1fr; align-items: center; gap: 8px; line-height: 1.6; }
@@ -332,7 +405,7 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 .rail-dot.done { background: var(--ant-color-primary); border-color: var(--ant-color-primary); color: var(--ds-on-primary, #fff); }
 .rail-dot.current { border-color: var(--ant-color-primary); color: var(--ant-color-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ant-color-primary) 16%, transparent); }
 .rail-dot.error { background: var(--ant-color-error); border-color: var(--ant-color-error); color: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ant-color-error) 16%, transparent); }
-.rail-label { display: block; margin-top: 8px; font-size: 11px; line-height: 1.25; padding: 0 4px; color: var(--ant-color-text-secondary); }
+.rail-label { display: block; margin-top: 8px; font-size: 12px; line-height: 1.25; padding: 0 4px; color: var(--ant-color-text-secondary); }
 .rail-label.active { color: var(--ant-color-text-heading); font-weight: 700; }
 
 /* ---- Small screens ---- */
@@ -371,6 +444,13 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 .ant-row > .ant-col > .ant-card { height: 100%; display: flex; flex-direction: column; }
 .ant-row > .ant-col > .ant-card > .ant-card-body { flex: 1 1 auto; }
 
+/* A table's block starts and ends on the card's content edges (UX24): the same left and right edge as the card's
+   title, tabs, toolbar, note and pagination, so nothing sticks out and the row hover stays inside the block. The
+   theme gives a card's head and body one side padding; a style that insets its tables keeps them on these edges. */
+/* Rows never paint past the table's own rounded corners (the hover of the last row). `clip` keeps a sticky header
+   working, which `hidden` would not. */
+.ant-table-wrapper .ant-table { overflow: clip; }
+
 /* ---- A list page's table fills the page height (TableCard, UX24) ----
    TableCard sets the card's height (window bottom minus the card's top) and hands the Table a scroll.y. Here every
    box from the card body down to .ant-table-body is a flex column, so the rows area takes whatever height is left
@@ -403,7 +483,7 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 .table-card-toolbar.is-in-tabs .filter-bar { justify-content: flex-end; }
 .table-card-toolbar.is-in-tabs .filter-bar-extra { margin-inline-start: 0; }
 /* The note: one muted line at the bottom left; with a pagination row it sits on that row (UX10). */
-.table-card-note { flex: none; display: flex; align-items: center; gap: 6px; min-height: var(--ant-control-height, 36px); margin-top: 12px; font-size: 12.5px; color: var(--ant-color-text-secondary); }
+.table-card-note { flex: none; display: flex; align-items: center; gap: 6px; min-height: var(--ant-control-height, 36px); margin-top: 12px; font-size: 13px; color: var(--ant-color-text-secondary); }
 .table-card.has-note:has(.ant-table-pagination) .table-card-note { max-width: 50%; margin-top: calc(-1 * var(--ant-control-height, 36px) - var(--table-card-pg-gap, 16px)); margin-bottom: var(--table-card-pg-gap, 16px); pointer-events: none; }
 /* A fill page ends 24 px above the window's bottom: the style's tall page-end padding would push it off screen.
    The doubled class outranks every style's .content-wrap padding. */
@@ -412,10 +492,14 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 /* ---- Filter bar (FilterBar, UX10): search, the filters at fixed widths, "Clear filters", list tools right ---- */
 .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .filter-bar-item { display: inline-flex; flex: none; }
-.filter-bar-name { color: var(--ant-color-text-secondary); font-weight: 500; margin-inline-end: 2px; }
-.filter-bar-clear.ant-btn { padding-inline: 4px; }
+.filter-bar-name { color: var(--ant-color-text-secondary); font-weight: 500; }
+.filter-bar-clear.ant-btn:not(.is-icon) { padding-inline: 4px; }
+.filter-bar-clear.ant-btn.is-icon { flex: none; color: var(--ant-color-text-secondary); }
 .filter-bar-extra { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; flex: none; }
 .table-card-toolbar .filter-bar { margin-bottom: 0; }
+/* "More filters": the filters that do not fit the row, as labelled fields in a small panel under the button. */
+.filter-bar-more.ant-btn { flex: none; }
+.filter-bar-panel { display: flex; flex-direction: column; gap: 16px; width: 300px; max-width: calc(100vw - 48px); padding: 4px; }
 
 /* ---- Side panels (DetailDrawer, UX26): title and status on one line, actions in one footer row ---- */
 .ds-drawer .ant-drawer-header-title, .ds-drawer .ant-drawer-title { min-width: 0; }
@@ -426,7 +510,7 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 .drawer-head-title .clamp-text { font: inherit; color: inherit; }
 .drawer-head-status { flex: none; display: inline-flex; align-items: center; gap: 4px; }
 .drawer-head-status .ant-tag { margin-inline-end: 0; }
-.drawer-head-sub { display: block; min-width: 0; font-size: 12.5px; font-weight: 400; line-height: 1.5; color: var(--ant-color-text-secondary); }
+.drawer-head-sub { display: block; min-width: 0; font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--ant-color-text-secondary); }
 .drawer-head-sub .clamp-text { font: inherit; color: inherit; }
 .drawer-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .drawer-actions-spacer { flex: 1 1 auto; }
@@ -440,7 +524,9 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
   margin-top: auto; padding-top: 12px; border-top: 1px solid var(--ant-color-border-secondary);
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0;
 }
-.entity-card-note { flex: 1 1 160px; min-width: 0; color: var(--ant-color-text-secondary); font-size: 12.5px; }
+.entity-card-note { flex: 1 1 160px; min-width: 0; color: var(--ant-color-text-secondary); font-size: 13px; }
+/* A card with one action and no note: one full-width button named for what it gives ("Download spec sheet"). */
+.entity-card-actions:only-child > .ant-btn:only-child { flex: 1 1 auto; }
 .entity-card-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
 .entity-card-actions:only-child { flex: 1 1 auto; } /* no note: the controls own the row (a full-width input fits) */
 
@@ -468,10 +554,10 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 
 /* ---- Field head: label, mark and a one-line description above every input (UX21) ---- */
 .field-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-bottom: 6px; }
-.field-head-label { font-weight: 600; font-size: 13px; color: var(--ant-color-text-heading); }
+.field-head-label { font-weight: 600; font-size: 14px; color: var(--ant-color-text-heading); }
 .field-head-req { color: var(--ds-field-error, var(--ant-color-error)); }
 .field-head-opt { font-weight: 400; color: var(--ant-color-text-secondary); }
-.field-head-hint { display: block; font-weight: 400; font-size: 12px; line-height: 1.5; color: var(--ant-color-text-secondary); }
+.field-head-hint { display: block; font-weight: 400; font-size: 13px; line-height: 1.5; color: var(--ant-color-text-secondary); }
 /* Inside an antd Form.Item the field head is the whole label: full width, its own height, no extra margin. */
 .ant-form-item-label > label:has(> .field-head) { display: flex; width: 100%; height: auto; }
 .ant-form-item-label .field-head { width: 100%; margin-bottom: 0; }
@@ -489,6 +575,11 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 /* Prefix and suffix icons: the secondary ink in every state (never red), the disabled ink when off. */
 .ant-input-affix-wrapper > :is(.ant-input-prefix, .ant-input-suffix), :is(.ant-input-number-prefix, .ant-select-prefix, .ant-picker-prefix) { color: var(--ant-color-text-secondary); }
 :is(.ant-input-affix-wrapper-disabled, .ant-input-number-disabled, .ant-select-disabled, .ant-picker-disabled) :is(.ant-input-prefix, .ant-input-suffix, .ant-input-number-prefix, .ant-select-prefix, .ant-picker-prefix) { color: var(--ant-color-text-disabled); }
+/* The text keeps --ds-field-affix-gap (8 px) from a prefix or suffix (search, mail, lock, a password's eye, a picker's
+   calendar) at every control size; antd leaves 4 px, which puts the text against the icon. A text area's counter is
+   not an affix (antd gives it no margin). */
+:root :is(.ant-input-affix-wrapper > .ant-input-prefix, .ant-input-number-prefix, .ant-select-prefix, .ant-picker-prefix) { margin-inline-end: var(--ds-field-affix-gap, 8px); }
+:root :is(.ant-input-affix-wrapper:not(.ant-input-textarea-affix-wrapper) > .ant-input-suffix, .ant-input-number-suffix, .ant-picker-suffix) { margin-inline-start: var(--ds-field-affix-gap, 8px); }
 /* Browser autofill keeps the style's plate and ink. Chrome and Safari paint an autofilled input with their own
    !important fill (light blue, yellow, olive in dark). An input inside a wrapper clips that fill away, so the wrapper
    paints every state; a bare input keeps the fill it had, because the browser's fill transition never finishes.
@@ -514,6 +605,9 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 .page-head-main { flex: 1 1 320px; min-width: 0; }
 .page-head-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; }
 .page-head-title { min-width: 0; overflow-wrap: anywhere; }
+/* The page title is the largest text of a page: 24 px, above the 18-20 px section titles (UX45). The selector
+   outranks a style's own .section-title size; a style with display titles (Brutalism) outranks it in turn. */
+:root h1.section-title.page-head-title { font-size: 24px; line-height: 32px; }
 .page-head-status { display: inline-flex; align-items: center; flex: none; }
 .page-head-status .ant-tag { margin-inline-end: 0; }
 .page-head-sub { max-width: 75ch; }
@@ -523,9 +617,9 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 .zone { min-width: 0; }
 .zone + .zone { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--ds-divider, var(--ant-color-border-secondary)); }
 .zone-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; margin-bottom: 10px; }
-.zone-extra { flex: none; display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ant-color-text-secondary); }
+.zone-extra { flex: none; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ant-color-text-secondary); }
 .icon-title { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-family: var(--ds-font-body); font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ant-color-text-heading); }
-:is(h2, h3).icon-title { font-size: 14px; line-height: 22px; }
+:is(h2, h3).icon-title { font-size: 16px; line-height: 24px; }
 .icon-title-icon { display: inline-flex; flex: none; font-size: 16px; color: var(--ant-color-text-secondary); }
 .icon-title-text { min-width: 0; }
 
@@ -536,35 +630,55 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 .item-list.is-plain > .item-row:first-child { padding-top: 0; }
 .item-list.is-plain > .item-row:last-child { padding-bottom: 0; }
 .item-list.is-cards { gap: 8px; }
-.item-list.is-cards > .item-row { padding: 12px 14px; border-radius: var(--ds-radius-panel, 12px); background: var(--ant-color-fill-quaternary); }
+/* A card row shows its edge on a card and on the page: a faint plate and a hairline around it (UX37). */
+.item-list.is-cards > .item-row {
+  padding: 12px 14px; border-radius: var(--ds-radius-panel, 12px);
+  background: color-mix(in srgb, var(--ant-color-text) 3%, var(--ant-color-bg-container));
+  box-shadow: inset 0 0 0 1px var(--ds-divider, var(--ant-color-border-secondary));
+}
+.item-list.is-grid { display: grid; grid-template-columns: repeat(var(--item-cols, 3), minmax(0, 1fr)); }
+.item-list.is-grid > .item-row { flex-wrap: wrap; height: 100%; box-sizing: border-box; }
+.item-list.is-grid > .item-row > .item-row-body { flex: 1 1 96px; }
+/* Numbered rows (ordered): the chip carries 1, 2, 3. Solid chips (chip="solid"): the tone fills the box. */
+.item-row-icon.is-number { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ant-color-text-heading); }
+.item-list.chip-solid .item-row-icon { color: var(--ant-color-bg-container); background: var(--ant-color-text-secondary); }
+.item-list.chip-solid .item-row-icon.tone-primary { color: var(--ds-on-primary, #fff); background: var(--ant-color-primary); }
+.item-list.chip-solid .item-row-icon.tone-success { background: var(--ds-tag-success-ink, var(--ant-color-success)); }
+.item-list.chip-solid .item-row-icon.tone-warning { background: var(--ds-tag-warning-ink, var(--ant-color-warning)); }
+.item-list.chip-solid .item-row-icon.tone-error { background: var(--ds-tag-error-ink, var(--ant-color-error)); }
 .item-row-icon {
   flex: none; width: 32px; height: 32px; border-radius: 10px;
   display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
   color: var(--ant-color-text-secondary); background: var(--ds-tag-neutral-bg, var(--ant-color-fill-secondary));
 }
-.item-row-icon.tone-primary { color: var(--ant-color-primary); background: var(--ant-color-primary-bg); }
+.item-row-icon.tone-primary { color: var(--ant-color-primary); background: var(--ds-chip-primary-bg); }
 .item-row-icon.tone-success { color: var(--ds-tag-success-ink, var(--ant-color-success)); background: var(--ds-tag-success-bg, var(--ant-color-success-bg)); }
 .item-row-icon.tone-warning { color: var(--ds-tag-warning-ink, var(--ant-color-warning)); background: var(--ds-tag-warning-bg, var(--ant-color-warning-bg)); }
 .item-row-icon.tone-error { color: var(--ds-tag-error-ink, var(--ant-color-error)); background: var(--ds-tag-error-bg, var(--ant-color-error-bg)); }
 .item-row-lead { flex: none; display: inline-flex; }
 .item-row-body { flex: 1 1 auto; min-width: 0; min-height: 32px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
-.item-row-title { font-weight: 600; line-height: 1.4; color: var(--ant-color-text-heading); overflow-wrap: anywhere; }
-.item-row-meta { font-size: 12.5px; line-height: 1.45; color: var(--ant-color-text-secondary); overflow-wrap: anywhere; }
+.item-row-title { font-size: var(--ant-font-size, 14px); font-weight: 600; line-height: 1.4; color: var(--ant-color-text-heading); overflow-wrap: anywhere; }
+.item-row-meta { font-size: 13px; line-height: 1.45; color: var(--ant-color-text-secondary); overflow-wrap: anywhere; }
 .item-row-extra, .item-row-action { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; }
-.item-row-extra { font-size: 12.5px; color: var(--ant-color-text-secondary); }
+.item-row-extra { font-size: 13px; color: var(--ant-color-text-secondary); }
 .item-row-extra .ant-tag { margin-inline-end: 0; }
 .item-row.is-clickable { cursor: pointer; border-radius: 10px; }
 .item-list.is-plain > .item-row.is-clickable { padding-inline: 10px; }
 .item-list.is-plain > .item-row.is-clickable, .item-list.is-plain > .item-row.is-clickable + .item-row { border-top-color: transparent; }
-@media (hover: hover) { .item-row.is-clickable:hover { background: var(--ant-color-fill-tertiary); } }
+@media (hover: hover) {
+  .item-row.is-clickable:hover { background: var(--ant-color-fill-tertiary); }
+  .item-list.is-cards > .item-row.is-clickable:hover { background: color-mix(in srgb, var(--ant-color-text) 7%, var(--ant-color-bg-container)); box-shadow: inset 0 0 0 1px var(--ds-edge); }
+}
 .item-row.is-clickable:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 1px; }
 .item-list-empty { margin: 0; color: var(--ant-color-text-secondary); }
 
 /* ---- Option cards (ChoiceGroup, UX38): the chosen card shows a ring, a soft fill and a check mark ----
    --ds-edge: the outline of a control that is not chosen yet; it reads in every style, also where the style's own
    borders are transparent. */
-:root { --ds-edge: color-mix(in srgb, var(--ant-color-text, #101828) 24%, transparent); }
-.choice-group, .step-flow { --ds-edge: color-mix(in srgb, var(--ant-color-text) 24%, transparent); }
+:root { --ds-edge: color-mix(in srgb, #101828 24%, transparent); }
+/* The real ink, wherever antd's variables are in reach (dark mode, a style's own ink): on :root they are not, and
+   the light fallback above would draw a dark edge on a dark card. */
+[class*="css-var-"], .choice-group, .step-flow { --ds-edge: color-mix(in srgb, var(--ant-color-text) 24%, transparent); }
 .choice-group { display: grid; grid-template-columns: repeat(var(--choice-cols, 3), minmax(0, 1fr)); gap: var(--ds-gap, 12px); min-width: 0; }
 .choice-card {
   position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0;
@@ -589,6 +703,19 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 .choice-card-badge { display: inline-flex; }
 .choice-card-badge .ant-tag { margin-inline-end: 0; }
 .choice-card-desc { font-size: 13px; line-height: 1.45; color: var(--ant-color-text-secondary); }
+/* An option's icon sits in a box before its title; chosen, the box takes the accent (UX38). */
+.choice-card-icon {
+  flex: none; width: 32px; height: 32px; border-radius: 10px; margin-inline-end: 2px;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+  color: var(--ant-color-text-secondary); background: var(--ds-tag-neutral-bg, var(--ant-color-fill-secondary));
+}
+.choice-card.is-selected .choice-card-icon { color: var(--ds-on-primary, #fff); background: var(--ant-color-primary); }
+/* Several of a set (multiple): a square mark. A compact box (size="small"): icon and title on one line. */
+.choice-group.is-multiple .choice-card-mark { border-radius: 6px; }
+.choice-group.is-small .choice-card { padding: 10px 40px 10px 12px; justify-content: center; min-height: 52px; box-sizing: border-box; }
+.choice-group.is-small .choice-card-mark { top: 50%; inset-inline-end: 12px; transform: translateY(-50%); }
+.choice-group.is-small .choice-card-title { font-size: 14px; font-weight: 600; }
+.choice-group.is-small .choice-card-head { flex-wrap: nowrap; }
 .choice-card-content { margin-top: 8px; min-width: 0; }
 
 /* ---- Steps of one task (StepFlow, UX2, UX38): a number in a circle, a line that joins the numbers ---- */
@@ -719,9 +846,11 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 
 /* ---- People and pictures (PersonAvatar, Picture, UX41) ---- */
 :root .avatar-initials.person-avatar.is-toned {
-  color: color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 62%, var(--ant-color-text-heading));
-  background: color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 24%, var(--ant-color-bg-container));
+  color: color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 50%, var(--ant-color-text-heading));
+  background: color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 32%, var(--ant-color-bg-container));
 }
+.avatar-initials.person-avatar.has-icon { font-size: 18px; }
+.picture-icon { font-size: 56px; }
 /* On a dark stage the tint is mixed into white, so a face chip reads in every style. */
 :root .media-frame.is-dark .avatar-initials.person-avatar.is-toned {
   color: color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 70%, #101216);
@@ -843,3 +972,80 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
   .ant-card, .rail-dot, .choice-card, .media-frame-controls { transition: none; }
   .ant-card.ant-card-hoverable:hover { transform: none; }
 }
+
+/* ============================================================================
+   Round 5: label and value lists, long forms in steps, stages in a cell.
+   ============================================================================ */
+
+/* ---- Facts (FactList, UX43): the value starts right after its label ---- */
+.fact-list { margin: 0; min-width: 0; }
+.fact-list .fact-label { margin: 0; color: var(--ant-color-text-secondary); font-size: 14px; line-height: 1.5; }
+.fact-list .fact-value { margin: 0; min-width: 0; color: var(--ant-color-text-heading); font-size: 14px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.fact-list .fact-note { display: block; font-size: 13px; font-weight: 400; color: var(--ant-color-text-secondary); }
+.fact-list.is-large .fact-value { font-size: 16px; font-weight: 600; }
+/* beside: one grid for the whole list, so every value starts on the same line right of the longest label */
+.fact-list.is-beside { display: grid; grid-template-columns: fit-content(var(--fact-label-w, 200px)) minmax(0, 1fr); column-gap: 20px; row-gap: 10px; align-items: baseline; }
+.fact-list.is-beside > .fact { display: contents; }
+/* above: label over value, the pairs side by side */
+.fact-list.is-above { display: grid; grid-template-columns: repeat(var(--fact-cols, 3), minmax(0, 1fr)); gap: 14px 24px; }
+.fact-list.is-above > .fact { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fact-list.is-above .fact-label { font-size: 13px; }
+
+/* ---- A long form in steps (StepLayout, UX44): the steps on the left, the open step's fields on the right ---- */
+.step-layout { display: flex; flex-direction: column; gap: var(--ds-gap, 16px); min-width: 0; }
+.step-layout.is-wide { display: grid; grid-template-columns: 260px minmax(0, 1fr); align-items: start; gap: 24px; }
+.step-layout-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.step-layout.is-wide > .step-layout-side { position: sticky; top: calc(var(--ds-header-h, 60px) + 24px); }
+.step-layout-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.step-layout-item { position: relative; padding-bottom: 20px; }
+.step-layout-item:last-child { padding-bottom: 0; }
+/* the line that joins the numbers */
+.step-layout-item:not(:last-child)::before { content: ""; position: absolute; top: 38px; bottom: 4px; inset-inline-start: 15px; width: 2px; border-radius: 1px; background: var(--ds-edge); }
+.step-layout-item.is-done:not(:last-child)::before { background: var(--ant-color-primary); }
+.step-layout-link { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 32px; border-radius: 10px; }
+button.step-layout-link { cursor: pointer; }
+button.step-layout-link:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 2px; }
+@media (hover: hover) { button.step-layout-link:hover .step-layout-name { text-decoration: underline; } }
+.step-layout-mark {
+  flex: none; width: 32px; height: 32px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
+  color: var(--ant-color-text-tertiary); background: var(--ant-color-bg-container); box-shadow: inset 0 0 0 2px var(--ds-edge);
+}
+.step-layout-item.is-current .step-layout-mark { color: var(--ds-on-primary, #fff); background: var(--ant-color-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ant-color-primary) 18%, transparent); }
+.step-layout-item.is-done .step-layout-mark { color: var(--ant-color-primary); background: var(--ds-chip-primary-bg); box-shadow: inset 0 0 0 2px var(--ant-color-primary); }
+.step-layout-name { min-width: 0; font-size: 14px; font-weight: 500; color: var(--ant-color-text-secondary); }
+.step-layout-item.is-current .step-layout-name { font-weight: 700; color: var(--ant-color-text-heading); }
+.step-layout-item.is-done .step-layout-name { color: var(--ant-color-text); }
+.step-layout-compact { display: flex; flex-direction: column; gap: 8px; }
+.step-layout-count { font-size: 13px; font-weight: 600; color: var(--ant-color-text-secondary); }
+.step-layout-head { margin-bottom: 20px; }
+.step-layout-head .section-title { font-size: 20px; }
+.step-layout-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--ds-divider, var(--ant-color-border-secondary)); }
+.step-layout-missing { flex: 1 1 200px; min-width: 0; text-align: end; font-size: 13px; color: var(--ant-color-text-secondary); }
+.step-layout-missing:empty { flex: 1 1 0; }
+.step-layout-foot > .ant-btn-variant-text:first-child { margin-inline-end: auto; }
+.ant-row > .ant-col > .ant-card.step-layout-main, .step-layout-main { height: auto; }
+
+/* ---- Stages in a cell (StageBar, UX24): one thin segment per stage, as wide as the column ---- */
+.stage-bar-wrap { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 96px; --stage-color: var(--ant-color-primary); }
+.stage-bar-wrap.tone-success { --stage-color: var(--ant-color-success); }
+.stage-bar-wrap.tone-warning { --stage-color: var(--ant-color-warning); }
+.stage-bar-wrap.tone-error { --stage-color: var(--ant-color-error); }
+.stage-bar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; width: 100%; height: 4px; }
+.stage-bar > i { display: block; border-radius: 2px; background: color-mix(in srgb, var(--ant-color-text) 14%, transparent); }
+.stage-bar > i.is-on { background: var(--stage-color); }
+.stage-bar-label { font-size: 13px; line-height: 1.3; color: var(--ant-color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* A field that only shows the value to compare with (UX32): the read-only twin of the field beside it. */
+.ant-input[readonly]:not(.ant-input-disabled), .ant-input-affix-wrapper:has(> input[readonly]):not(.ant-input-affix-wrapper-disabled) { cursor: default; }
+
+@media (max-width: 640px) {
+  .fact-list.is-beside { grid-template-columns: fit-content(42%) minmax(0, 1fr); column-gap: 12px; }
+  .fact-list.is-above { grid-template-columns: repeat(min(var(--fact-cols, 3), 2), minmax(0, 1fr)); }
+  .item-list.is-grid { grid-template-columns: minmax(0, 1fr); }
+  .step-layout-foot { flex-direction: column; align-items: stretch; }
+  .step-layout-missing { flex: none; text-align: start; }
+  .ant-modal-confirm .ant-modal-confirm-btns > .ant-btn { flex: 1 1 0; }
+}
+@media (min-width: 641px) and (max-width: 991px) { .item-list.is-grid { grid-template-columns: repeat(min(var(--item-cols, 3), 2), minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .row-expand > .anticon { transition: none; } }

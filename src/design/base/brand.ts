@@ -4,7 +4,7 @@
 // a plain-language note (logged once in the browser console, and reported by the skill).
 
 import type { BrandPolicy, ClientBrand, ResolvedBrand, StyleModule, ThemeMode } from './types';
-import { contrast, deepen, deepensMuddy, ensureContrast, isHex } from './color';
+import { contrast, deepen, deepensMuddy, ensureContrast, isHex, isStatusLike } from './color';
 
 /** Dark label colour for light fills. */
 export const INK = '#141414';
@@ -31,6 +31,9 @@ export function policyFor(style: StyleModule | null, variants: Record<string, st
   if (!style) return OPEN_POLICY;
   return typeof style.brandPolicy === 'function' ? style.brandPolicy(variants) : style.brandPolicy;
 }
+
+/** Info when the brand colour cannot carry it (UX46). */
+const INFO_BLUE: Record<ThemeMode, string> = { light: '#1668DC', dark: '#3C89E8' };
 
 export function resolveBrand(
   input: ClientBrand | undefined,
@@ -129,7 +132,11 @@ export function resolveBrand(
   }
 
   const mark = (b.mark?.trim() || (b.name?.trim() || 'Product')[0].toUpperCase()).slice(0, 3);
-  return { name: b.name, logo: b.logo, mark, primary, onPrimary, tint, secondary, palette, bodyFont, headingFont, notes };
+  // Info is not a warning (UX46): a brand in the status hue range hands info to a calm blue.
+  const info = isHex(primary) && isStatusLike(primary) ? INFO_BLUE[mode] : primary;
+  if (info !== primary) notes.push(`${primary} sits in the range of the status colours, so info notices and "in progress" marks use blue, not the brand colour.`);
+
+  return { name: b.name, logo: b.logo, mark, primary, onPrimary, tint, info, secondary, palette, bodyFont, headingFont, notes };
 }
 
 /** The app's favicon: the brand logo, or the brand mark drawn as an SVG (the mark's letters on the primary). */

@@ -172,6 +172,13 @@ export function fromOklch(L: number, C: number, h: number): string {
  * Yellow, amber and lime (OKLCH hue 60-118): a deeper shade of these turns olive or brown, so a light one keeps its
  * colour and takes a dark label instead of a deep fill (references/client-brand.md).
  */
+/** True when a colour sits in the hue range of the status colours (red, orange, yellow, green) with enough chroma
+ *  to read as one of them. Cool hues (teal, blue, indigo, purple) and near-greys are not status-like. */
+export function isStatusLike(hex: string): boolean {
+  const { C, h } = toOklch(hex);
+  return C >= 0.05 && (h >= 345 || h <= 165);
+}
+
 export function deepensMuddy(hex: string): boolean {
   const { C, h } = toOklch(hex);
   return C >= 0.05 && h >= 60 && h <= 118;

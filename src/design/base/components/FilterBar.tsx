@@ -1,15 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, DatePicker, Grid, Input, Select, type GetProps } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Button, DatePicker, Grid, Input, Popover, Select, Tooltip, type GetProps } from 'antd';
+import { CloseCircleOutlined, FilterOutlined, SearchOutlined } from '@ant-design/icons';
 import FieldLabel from './FieldLabel';
 import FilterDrawer from './FilterDrawer';
+import { ToolbarNeedContext } from './TableCard';
 
 // The filter bar of a list (references/ux-layout.md UX10, ux-behaviour.md B14): one pattern for every list.
 //   search field (a search icon inside, no button: it filters as people type and at once on Enter)
 //   then the filters, one control type per kind, each the same width and named inside the control ("Status  All")
 //   then "Clear filters" with the count, only when something is on; list tools (refresh, export) at the right end.
-// Everything applies at once. When the filters do not fit the row (a narrow window, a phone, or more than `inline`
-// filters), they all move behind one "Filter · n" button into the FilterDrawer, as labelled fields; the search stays.
+// Everything applies at once. The filters are dropdowns above the list, never a side panel on a desktop: the search
+// gives way first (down to 160 px), then the filters that still do not fit (or come after the `inline` limit) wait
+// behind one "More filters · n" button that opens a small panel under it, as labelled fields. Only a phone folds
+// them all behind "Filter · n", in a full-width sheet; the search stays in the row.
 // Put it in TableCard's `toolbar`.
 //
 //   <FilterBar
@@ -29,9 +32,9 @@ export type FilterOption = { value: string; label: ReactNode };
 
 type Common = {
   key: string;
-  /** The filter's name: inside the control in the bar, the field label in the drawer. */
+  /** The filter's name: inside the control in the bar, the field label in the panel or the sheet. */
   label: string;
-  /** One line under the label in the drawer (UX21). */
+  /** One line under the label when the filter sits in the "More filters" panel or the phone sheet (UX21). */
   hint: string;
 };
 
@@ -76,6 +79,9 @@ export type FilterDef = Common &
 export const FILTER_WIDTH = { search: 220, searchMin: 160, select: 168, multi: 208, dates: 248, datesTime: 320, custom: 208 } as const;
 const GAP = 8;
 const CLEAR_W = 112;
+/** "Clear filters" as an icon button: the room the row always keeps for it, so no filter moves when it appears. */
+const CLEAR_ICON_W = 44;
+const MORE_W = 148;
 
 const widthOf = (f: FilterDef) =>
   f.kind === 'dates' ? (f.showTime ? FILTER_WIDTH.datesTime : FILTER_WIDTH.dates) : f.kind === 'custom' ? (f.width ?? FILTER_WIDTH.custom) : FILTER_WIDTH[f.kind];
@@ -104,11 +110,11 @@ type FilterBarProps = {
   onClear: () => void;
   /** List tools at the right end of the row (Refresh, Auto-refresh, Export): default-size buttons. */
   extra?: ReactNode;
-  /** Most filters shown in the row (default 3); with more, they all go in the drawer. */
+  /** Most filters shown in the row (default 4); the rest wait behind "More filters". Order them by use. */
   inline?: number;
 };
 
-export default function FilterBar({ search, filters, onClear, extra, inline = 3 }: FilterBarProps) {
+export default function FilterBar({ search, filters, onClear, extra, inline = 4 }: FilterBarProps) {
   const phone = Grid.useBreakpoint().md === false;
   const rowRef = useRef<HTMLDivElement>(null);
   const extraRef = useRef<HTMLDivElement>(null);
@@ -131,37 +137,74 @@ export default function FilterBar({ search, filters, onClear, extra, inline = 3 
 
   const active = filters.filter(isFilterActive).length;
   const searching = !!search?.value;
-  const needed =
-    (search ? FILTER_WIDTH.searchMin + GAP : 0) +
-    filters.reduce((sum, f) => sum + widthOf(f) + GAP, 0) +
-    CLEAR_W +
-    (extraWidth ? extraWidth + GAP : 0);
-  const inRow = !phone && filters.length <= inline && rowWidth > 0 && rowWidth >= needed;
+  // How many filters fit the row, in their order: the search at its smallest, "Clear filters" (at least as an
+  // icon), the list tools and, while any filter is left over, the "More filters" button all keep their room.
+  const fixed = (search ? FILTER_WIDTH.searchMin + GAP : 0) + CLEAR_ICON_W + (extraWidth ? extraWidth + GAP : 0);
+  let shown = Math.min(inline, filters.length);
+  let used = fixed;
+  if (rowWidth > 0) {
+    shown = 0;
+    for (const f of filters) {
+      if (shown >= inline) break;
+      const rest = filters.length - shown - 1;
+      const next = used + widthOf(f) + GAP;
+      if (next + (rest > 0 ? MORE_W + GAP : 0) > rowWidth) break;
+      used = next;
+      shown += 1;
+    }
+  }
+  // In a TableCard with tabs: tell the card how wide the row is with its filters shown, so it gives the toolbar a
+  // row of its own instead of hiding the dropdowns when they do not fit beside the tabs.
+  const reportNeed = use(ToolbarNeedContext);
+  const wanted = filters.slice(0, inline);
+  const fullNeed =
+    (search ? FILTER_WIDTH.search + GAP : 0) + wanted.reduce((sum, f) => sum + widthOf(f) + GAP, 0) + (filters.length > inline ? MORE_W + GAP : 0) + CLEAR_ICON_W + (extraWidth ? extraWidth + GAP : 0);
+  useEffect(() => {
+    reportNeed?.(fullNeed);
+  }, [reportNeed, fullNeed]);
+  const inRow = phone ? [] : filters.slice(0, shown);
+  const folded = phone ? filters : filters.slice(shown);
+  const foldedActive = folded.filter(isFilterActive).length;
 
+  // "Clear filters (n)" in words while the row has room for them, as an icon with the same words on hover when
+  // the row is full: the filters keep their places either way.
+  const clearText = active > 0 ? `Clear filters (${active})` : 'Clear search';
+  const clearWide = rowWidth === 0 || phone || used + (folded.length ? MORE_W + GAP : 0) - CLEAR_ICON_W + CLEAR_W <= rowWidth;
   const clear =
     active > 0 || searching ? (
-      <Button type="link" className="filter-bar-clear" onClick={onClear}>
-        {active > 0 ? `Clear filters (${active})` : 'Clear search'}
-      </Button>
+      clearWide ? (
+        <Button type="link" className="filter-bar-clear" onClick={onClear}>
+          {clearText}
+        </Button>
+      ) : (
+        <Tooltip title={clearText}>
+          <Button type="text" shape="circle" className="filter-bar-clear is-icon" icon={<CloseCircleOutlined />} aria-label={clearText} onClick={onClear} />
+        </Tooltip>
+      )
     ) : null;
 
+  const fields = folded.map((f) => (
+    <div key={f.key}>
+      <FieldLabel hint={f.hint}>{f.label}</FieldLabel>
+      {renderFilter(f, true)}
+    </div>
+  ));
+
   return (
-    <div className={`filter-bar${inRow ? ' is-inline' : ' is-folded'}`} ref={rowRef}>
+    <div className={`filter-bar${folded.length ? ' is-folded' : ' is-inline'}`} ref={rowRef}>
       {search ? <SearchField {...search} /> : null}
-      {inRow
-        ? filters.map((f) => <span key={f.key} className="filter-bar-item">{renderFilter(f, false)}</span>)
-        : filters.length
-          ? (
-            <FilterDrawer activeCount={active} onReset={onClear}>
-              {filters.map((f) => (
-                <div key={f.key}>
-                  <FieldLabel hint={f.hint}>{f.label}</FieldLabel>
-                  {renderFilter(f, true)}
-                </div>
-              ))}
-            </FilterDrawer>
-          )
-          : null}
+      {inRow.map((f) => <span key={f.key} className="filter-bar-item">{renderFilter(f, false)}</span>)}
+      {folded.length ? (
+        phone ? (
+          <FilterDrawer activeCount={active} onReset={onClear}>{fields}</FilterDrawer>
+        ) : (
+          <Popover trigger="click" placement="bottomRight" arrow={false} content={<div className="filter-bar-panel">{fields}</div>}>
+            <Button icon={<FilterOutlined />} className="filter-bar-more" aria-haspopup="dialog">
+              {foldedActive > 0 ? `More filters · ${foldedActive}` : 'More filters'}
+            </Button>
+          </Popover>
+        )
+      ) : null}
       {clear}
       {extra ? (
         <div className="filter-bar-extra" ref={extraRef}>
@@ -174,7 +217,7 @@ export default function FilterBar({ search, filters, onClear, extra, inline = 3 
 
 function renderFilter(f: FilterDef, inDrawer: boolean): ReactNode {
   const width = inDrawer ? '100%' : widthOf(f);
-  // In the bar the name sits inside the control (antd `prefix`); in the drawer the field label above it carries it.
+  // In the bar the name sits inside the control (antd `prefix`); in the panel or the sheet the field label above it carries it.
   const prefix = inDrawer ? undefined : <span className="filter-bar-name">{f.label}</span>;
   switch (f.kind) {
     case 'select':

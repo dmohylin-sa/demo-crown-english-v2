@@ -89,6 +89,13 @@ export type ResolvedBrand = {
    * tints (selected backgrounds, the hero glow), never for text, lines or the focus ring. Also `--ds-brand-tint`.
    */
   tint?: string;
+  /**
+   * The colour of info notices and "in progress" marks (references/ux-layout.md UX46): the primary while it is a cool
+   * hue, a calm blue when the primary sits in the range of the status colours (red, orange, yellow, green), where an
+   * info notice in the brand colour would read as an error, a warning or a success. A style that draws info in its
+   * own CSS reads this, never `primary`.
+   */
+  info: string;
   secondary?: string;
   /** Categorical series for charts and tags. */
   palette: string[];

@@ -18,7 +18,7 @@ glows and shadows. The effects change the look, never the interaction model. Whe
 
 ## How it looks
 - Grey canvas (#F4F5F7 light, charcoal #0F1114 dark) with white cards that have no border and rest on a soft `sm` shadow; a clickable card lifts to `md`.
-- One loud accent gradient (135deg, in oklab, with a 1px lit top edge) on exactly three kinds: the page primary button, the active nav item and the checked chip (`CheckableTag`, for example inside the Filter drawer). Only the primary button and the active nav item glow.
+- One loud accent gradient (135deg, in oklab, with a 1px lit top edge) on exactly three kinds: the page primary button, the active nav item and the checked chip (`CheckableTag`). Only the primary button and the active nav item glow.
 - Place rule: a control on the canvas is a raised white plate (sm shadow); the same control on a card, in a dialog or in the sidebar is a flat grey plate.
 - Hover is EITHER a lift (1px up + one shadow step) for controls and cards, OR a cool brand tint for rows, menu items and fields in a card. Never both. A clickable card also takes the base accent ring on hover (UX34), so the hover reads at a glance.
 - The sidebar floats as a card (radius 24, `md` shadow) 16px from the top and 24px from the edge, with the brand on top. A dense nav (`nav: 'pinned'`) makes it a panel on the screen edge, top to bottom, in the sidebar tone with the `sm` shadow. The header sits on the canvas with no bar.
@@ -41,7 +41,7 @@ glows and shadows. The effects change the look, never the interaction model. Whe
 ## Building pages in this style
 - Page shell: canvas, sidebar, header on the canvas. The sidebar floats as a card for a light nav and is pinned to the edge for a dense one (`nav: 'pinned'`, references/ux-layout.md UX8). Keep `html`, `#root` and every full-height wrapper transparent, or the Grey Brand canvas glows are hidden.
 - Group content in cards 8 apart (`gap`), padding 24 (16 on phone). Never put a raised card inside a raised card; inside a card, use the inset grey plate or dividers.
-- A table lives in a card: title zone at the top, rows in the inset well 8px from the card edges, caps 10px column heads, 1px row dividers, no zebra, numbers in tabular figures.
+- A table lives in a card: title zone at the top, rows in the inset well on the card's content edges (the same left and right edge as the title, tabs and toolbar, UX24), caps 12px column heads, 1px row dividers, no zebra, numbers in tabular figures.
 - Spend the budget on the first viewport: at most 3 loud gradient kinds and 2 glows. The hero band is a loud moment; then use plain or inverse buttons on it. A primary inside a card, dialog or drawer has the gradient and the lit edge but no glow.
 - KPI tiles are cards: a 12px caps label, a 32px SemiBold tabular value, a muted note.
 - Status counts (UX23): tinted blocks: the status colour as a matte wash over the card with the status icon, the number in the ink, the share as a text line; never the gradient, a glow or a bar. A total and other non-status counts have no icon and no tint; a count of 0 drops its tint.

@@ -3,13 +3,20 @@ import type { KeyboardEvent, ReactNode } from 'react';
 // A list of items that are not table rows (references/ux-layout.md UX37): notices, past events, files, checklist
 // lines, conversations. Every row is built the same: an icon chip at the top left (it stays on the first line when
 // the text wraps), the title with one muted line under it, then a status and the row's controls at the right.
-// `variant="cards"` sets each row on its own inset plate (past events in a side panel); `plain` separates the rows
-// with a hairline. A row with `onClick` is a button for the whole row.
+// `variant="cards"` sets each row on its own plate with an edge, so the items never blend into each other or into
+// the surface: use it for items people act on (what needs attention, alerts, files, the oldest in a queue) and in a
+// side panel. `plain` separates the rows with a hairline: a passive list inside a card of its own (a history).
+// A row with `onClick` is a button for the whole row.
+// `columns` lays the cards out as a grid of small cards (check results three in a row, files).
+// `ordered` numbers the rows 1, 2, 3 in the chip: what happens next, in order. Icons name kinds, numbers name order.
+// `chip="solid"` fills the icon box with the tone's colour: the items of an attention list.
 //
 //   <ItemList items={visits.map((v) => ({
 //     key: v.id, icon: <CalendarOutlined />, title: v.topic, meta: formatDate(v.start),
 //     extra: <StatusTag status={v.status} map={STATUS} />,
 //   }))} variant="cards" empty="No past visits yet" />
+//   <ItemList variant="cards" columns={3} items={checks /* tone: 'success' | 'warning', extra: the status tag */} />
+//   <ItemList ordered items={[{ key: 'a', title: 'We check the request', meta: 'Within one working day' }, ...]} />
 
 export type ItemTone = 'default' | 'primary' | 'success' | 'warning' | 'error';
 
@@ -36,6 +43,12 @@ export type ListItem = {
 type ItemListProps = {
   items: ListItem[];
   variant?: 'plain' | 'cards';
+  /** Cards per row on a desktop (cards only; default 1). They stack on a phone, two per row on a tablet. */
+  columns?: 1 | 2 | 3 | 4;
+  /** Number the rows in their chips (1, 2, 3): steps that follow each other. A row's own `icon` is then ignored. */
+  ordered?: boolean;
+  /** `solid` fills the icon box with the tone's colour (an attention list); `soft` (default) is a tint. */
+  chip?: 'soft' | 'solid';
   /** What the list says when it is empty. */
   empty?: ReactNode;
   /** The list's name for screen readers. */
@@ -43,11 +56,14 @@ type ItemListProps = {
   className?: string;
 };
 
-export default function ItemList({ items, variant = 'plain', empty, label, className }: ItemListProps) {
+export default function ItemList({ items, variant = 'plain', columns, ordered, chip = 'soft', empty, label, className }: ItemListProps) {
   if (!items.length) return empty ? <p className="item-list-empty">{empty}</p> : null;
+  const List = ordered ? 'ol' : 'ul';
+  const grid = variant === 'cards' && columns && columns > 1;
+  const cls = ['item-list', `is-${variant}`, grid ? 'is-grid' : '', chip === 'solid' ? 'chip-solid' : '', className].filter(Boolean).join(' ');
   return (
-    <ul className={['item-list', `is-${variant}`, className].filter(Boolean).join(' ')} aria-label={label}>
-      {items.map((item) => {
+    <List className={cls} aria-label={label} style={grid ? { ['--item-cols' as string]: columns } : undefined}>
+      {items.map((item, index) => {
         const { onClick } = item;
         const onKeyDown = onClick
           ? (e: KeyboardEvent<HTMLLIElement>) => {
@@ -68,7 +84,11 @@ export default function ItemList({ items, variant = 'plain', empty, label, class
             tabIndex={onClick ? 0 : undefined}
             aria-current={item.selected ? 'true' : undefined}
           >
-            {item.lead ? (
+            {ordered ? (
+              <span className={`item-row-icon is-number tone-${item.tone ?? 'default'}`} aria-hidden="true">
+                {index + 1}
+              </span>
+            ) : item.lead ? (
               <span className="item-row-lead">{item.lead}</span>
             ) : item.icon ? (
               <span className={`item-row-icon tone-${item.tone ?? 'default'}`} aria-hidden="true">
@@ -88,6 +108,6 @@ export default function ItemList({ items, variant = 'plain', empty, label, class
           </li>
         );
       })}
-    </ul>
+    </List>
   );
 }

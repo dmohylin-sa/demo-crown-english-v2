@@ -3,6 +3,7 @@ import { App as AntdApp, ConfigProvider } from 'antd';
 import { buildDesign } from '../theme';
 import { faviconHref } from '../brand';
 import type { DesignConfig, NavMode, ResolvedBrand, ThemeMode } from '../types';
+import ExpandToggle from './ExpandToggle';
 
 // Wraps the app in antd's ConfigProvider + <App>, owns the light / dark mode (it follows the device until the person
 // chooses one, references/ux-layout.md UX27) and applies
@@ -10,6 +11,8 @@ import type { DesignConfig, NavMode, ResolvedBrand, ThemeMode } from '../types';
 // variables that base/styles.css and the active style's style.css read. It also sets the favicon
 // to the brand logo, or to the brand mark when there is no logo. On a phone or a touch screen it switches the
 // controls to the touch scale (40 px tap targets, references/ux-layout.md UX17, UX22).
+// App-wide antd defaults live here too, so no page repeats them: dialogs open in the middle of the screen (UX34) and
+// a table row's details open from a chevron, not a plus (UX24).
 
 const STORAGE_KEY = 'ui-theme-mode';
 const VARS_ID = 'ds-design-vars';
@@ -138,7 +141,7 @@ export function DesignProvider({ config, children }: { config: DesignConfig; chi
 
   return (
     <DesignContext value={value}>
-      <ConfigProvider theme={built.theme}>
+      <ConfigProvider theme={built.theme} modal={{ centered: true }} table={{ expandable: { expandIcon: (p) => <ExpandToggle {...p} /> } }}>
         <AntdApp>{children}</AntdApp>
       </ConfigProvider>
     </DesignContext>

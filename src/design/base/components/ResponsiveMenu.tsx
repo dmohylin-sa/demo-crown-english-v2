@@ -37,6 +37,7 @@ export default function ResponsiveMenu({ menu, children, title, open, onOpenChan
         <Menu
           mode="inline"
           selectable={false}
+          className={menu.className}
           items={menu.items}
           onClick={(info) => {
             menu.onClick?.(info);

@@ -39,3 +39,34 @@ export default function StageRail({ stages, current = 0, error = false, label = 
     </ol>
   );
 }
+
+// A compact progress through a few stages, for a table cell or a card line (references/ux-layout.md UX24): one thin
+// segment per stage, the bar as wide as its column, the stage's name under it. Use it where a row is at stage 2 of 5;
+// a percent of something measured is still an antd `Progress`.
+//
+//   <StageBar total={5} current={2} label="With technician" />
+
+type StageBarProps = {
+  /** How many stages the process has (3-7). */
+  total: number;
+  /** How many stages are reached, 0 to `total`. */
+  current: number;
+  /** The name of the stage the item is at, shown under the bar and read by screen readers. */
+  label?: string;
+  /** Colour of the reached segments by meaning (default: the brand). */
+  tone?: 'primary' | 'success' | 'warning' | 'error';
+};
+
+export function StageBar({ total, current, label, tone = 'primary' }: StageBarProps) {
+  const done = Math.max(0, Math.min(total, current));
+  return (
+    <span className={`stage-bar-wrap tone-${tone}`}>
+      <span className="stage-bar" role="img" aria-label={`Stage ${done} of ${total}${label ? `: ${label}` : ''}`}>
+        {Array.from({ length: total }, (_, i) => (
+          <i key={i} className={i < done ? 'is-on' : undefined} />
+        ))}
+      </span>
+      {label ? <span className="stage-bar-label" aria-hidden="true">{label}</span> : null}
+    </span>
+  );
+}
