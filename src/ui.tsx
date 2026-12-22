@@ -1,0 +1,250 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Col, Flex, Form, Grid, Row, Typography } from 'antd';
+import { SafetyCertificateOutlined } from '@ant-design/icons';
+import dayjs, { type Dayjs } from 'dayjs';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useDesign } from './design/base/components/DesignProvider';
+import FieldLabel from './design/base/components/FieldLabel';
+import ItemList, { type ListItem } from './design/base/components/ItemList';
+import MediaFrame, { MediaPlayer } from './design/base/components/MediaFrame';
+import PersonAvatar from './design/base/components/PersonAvatar';
+import SlotGrid, { PeriodNav } from './design/base/components/SlotGrid';
+import ThemeToggle from './design/base/components/ThemeToggle';
+import type { FilterDef } from './design/base/components/FilterBar';
+import type { StatusMap } from './design/base/components/StatusTag';
+import { LESSON_MINUTES, TZ, firstName, fmtDate, weeksOf, type Recording, type Teacher } from './data';
+import { DemoButton } from './demo';
+
+// ---- The way back (B15): a detail page names the page the person came from and returns there ----
+
+/** `prev` is where the origin itself was opened from, so a chain of detail pages unwinds step by step. */
+export type From = { path: string; label: string; nav: string; prev?: From };
+
+/** Where this page was opened from; `fallback` is its usual parent (after a reload or from a shared link). */
+export function useFrom(fallback: From) {
+  const navigate = useNavigate();
+  const from = (useLocation().state as { from?: From } | null)?.from ?? fallback;
+  return { ...from, back: () => navigate(from.path, from.prev ? { state: { from: from.prev } } : undefined) };
+}
+
+/** Opens a page and tells it where the person is now: `label` names this page, `nav` is its sidebar item. */
+export function useOpen(label: string, nav: string) {
+  const navigate = useNavigate();
+  const { pathname, search, state } = useLocation();
+  const here = (state as { from?: From } | null)?.from;
+  return (to: string) => navigate(to, { state: { from: { path: pathname + search, label, nav, prev: here } satisfies From } });
+}
+
+// ---- List state in the address (B14): Back, a reload and a shared link keep the tab, the search and the filters ----
+
+export function useQuery() {
+  const [params, setParams] = useSearchParams();
+  const get = (key: string) => params.get(key) ?? undefined;
+  const set = (patch: Record<string, string | undefined>) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [k, v] of Object.entries(patch)) {
+          if (v) next.set(k, v);
+          else next.delete(k);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  return { get, set, text: (key: string) => (params.get(key) ?? '').toLowerCase() };
+}
+
+type Range = [Dayjs | null, Dayjs | null] | null;
+const DAY_FORMAT = 'YYYY-MM-DD';
+const RANGE_PRESETS = [
+  { label: 'Last 7 days', value: (): [Dayjs, Dayjs] => [dayjs().subtract(6, 'day'), dayjs()] },
+  { label: 'Last 30 days', value: (): [Dayjs, Dayjs] => [dayjs().subtract(29, 'day'), dayjs()] },
+  { label: 'Next 7 days', value: (): [Dayjs, Dayjs] => [dayjs(), dayjs().add(6, 'day')] },
+];
+
+/** The date range filter of a list (always the last filter, UX10), kept in the address as `from` and `to`. */
+export function useDateFilter(q: ReturnType<typeof useQuery>, label: string, hint: string) {
+  const from = q.get('from');
+  const to = q.get('to');
+  const value: Range = from || to ? [from ? dayjs(from) : null, to ? dayjs(to) : null] : null;
+  const filter: FilterDef = {
+    kind: 'dates', key: 'dates', label, hint, value, presets: RANGE_PRESETS,
+    onChange: (v) => q.set({ from: v?.[0]?.format(DAY_FORMAT), to: v?.[1]?.format(DAY_FORMAT) }),
+  };
+  const test = (ms: number) => (!from || ms >= dayjs(from).startOf('day').valueOf()) && (!to || ms <= dayjs(to).endOf('day').valueOf());
+  return { filter, test };
+}
+
+/** A select filter kept in the address under `key`. */
+export const selectFilter = (q: ReturnType<typeof useQuery>, key: string, label: string, hint: string, options: string[] | { value: string; label: string }[]): FilterDef => ({
+  kind: 'select', key, label, hint, value: q.get(key), onChange: (v) => q.set({ [key]: v }),
+  options: options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o)),
+});
+
+export const EmptyList = ({ what, filtered }: { what: string; filtered: boolean }) => (
+  <Typography.Text type="secondary">{filtered ? `No ${what} match the search and the filters. Clear them to see all.` : `No ${what} yet.`}</Typography.Text>
+);
+
+// ---- A list on a phone (UX17): stacked rows in place of the table, the whole row tappable ----
+
+export const usePhone = () => Grid.useBreakpoint().md === false;
+
+export function PhoneRows({ items, empty, total }: { items: ListItem[]; empty: ReactNode; total: string }) {
+  return (
+    <div className="phone-rows">
+      <ItemList items={items} empty={empty} />
+      {items.length ? <Typography.Text type="secondary" className="phone-rows-total">{total}</Typography.Text> : null}
+    </div>
+  );
+}
+
+// ---- Forms ----
+
+/** A field outside an antd Form (UX21, UX31): the label and its description above the input, one error under it. */
+export function Field({ label, hint, required, optional, error, htmlFor, children }: {
+  label: ReactNode; hint: ReactNode; required?: boolean; optional?: boolean; error?: string; htmlFor?: string; children: ReactNode;
+}) {
+  return (
+    <div style={{ minWidth: 0 }}>
+      <FieldLabel required={required} optional={optional} hint={hint} htmlFor={htmlFor}>{label}</FieldLabel>
+      <Form.Item validateStatus={error ? 'error' : undefined} help={error || undefined} style={{ marginBottom: 0 }}>{children}</Form.Item>
+    </div>
+  );
+}
+
+// ---- People ----
+
+export function Person({ name, sub, photo }: { name: string; sub?: ReactNode; photo?: string }) {
+  return (
+    <Flex align="center" gap={10} style={{ minWidth: 0 }}>
+      <PersonAvatar name={name} src={photo} size={32} />
+      <span style={{ minWidth: 0 }}>
+        <Typography.Text strong ellipsis style={{ display: 'block' }}>{name}</Typography.Text>
+        {sub ? <Typography.Text type="secondary" ellipsis style={{ display: 'block', fontSize: 12 }}>{sub}</Typography.Text> : null}
+      </span>
+    </Flex>
+  );
+}
+
+/** The recording of a lesson in a player (UX42): the two people on it are named. The demo has no file, so the timeline runs by itself. */
+export function RecordingPlayer({ rec }: { rec: Pick<Recording, 'teacher' | 'student' | 'at' | 'minutes'> }) {
+  return (
+    <MediaPlayer duration={rec.minutes * 60} title="Recording of the lesson" badge={`Recorded ${fmtDate(rec.at)}`}>
+      <Row gutter={12} style={{ width: '76%' }}>
+        <Col span={12}><MediaFrame ratio="4 / 3" label={`Teacher - ${rec.teacher}`}><PersonAvatar name={rec.teacher} size={56} /></MediaFrame></Col>
+        <Col span={12}><MediaFrame ratio="4 / 3" label={`Student - ${firstName(rec.student)}`}><PersonAvatar name={rec.student} size={56} /></MediaFrame></Col>
+      </Row>
+    </MediaPlayer>
+  );
+}
+
+/** The time now, refreshed so that "Starts in 4 min" and the Join button stay right. */
+export function useNow(everyMs = 10_000) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), everyMs);
+    return () => window.clearInterval(t);
+  }, [everyMs]);
+  return now;
+}
+
+// ---- Free times of a teacher: the same grid on the profile and in the "move the lesson" dialog (UX39) ----
+
+export function SlotPicker({ teacher, taken, value, onChange }: { teacher: Teacher; taken: Set<number>; value: number | null; onChange: (start: number) => void }) {
+  const [week, setWeek] = useState(0);
+  const weeks = weeksOf(teacher, taken);
+  const current = weeks[week];
+  return (
+    <Flex vertical gap={14}>
+      <PeriodNav label={current.label} onPrev={() => setWeek(week - 1)} onNext={() => setWeek(week + 1)} prevDisabled={week === 0} nextDisabled={week === weeks.length - 1} prevLabel="Previous week" nextLabel="Next week" />
+      <SlotGrid label={`Free times, ${current.label}`} days={current.days} value={value} onChange={onChange} empty="No free times in these days. Try the next week." />
+      <Typography.Text type="secondary">Times in your time zone ({TZ}). Each lesson is {LESSON_MINUTES} minutes. Taken times are not shown.</Typography.Text>
+    </Flex>
+  );
+}
+
+// ---- Pages outside the signed-in shell: the brand top left, the tools top right ----
+
+/** `width` centres a single-task screen (sign-in, a result); without it the page uses the full content width (UX25). */
+export function PublicFrame({ children, tools, width }: { children: ReactNode; tools?: ReactNode; width?: number }) {
+  const { brand } = useDesign();
+  const navigate = useNavigate();
+  return (
+    <div className="public">
+      <header className="public-bar">
+        <button type="button" className="brand brand-btn" onClick={() => navigate('/')} aria-label={`${brand.name} home`}>
+          <span className="brand-mark">{brand.mark}</span>
+          <span className="brand-name">{brand.name}</span>
+        </button>
+        <span className="spacer" />
+        <div className="header-tools">
+          <DemoButton />
+          <ThemeToggle />
+        </div>
+        {tools}
+      </header>
+      <main className={width ? 'public-main' : 'public-main content-wrap'} style={width ? { maxWidth: width } : undefined}>{children}</main>
+    </div>
+  );
+}
+
+// ---- Status maps: one meaning per colour in the whole app ----
+
+export const LESSON_STATUS = {
+  booked: { label: 'Booked', color: 'processing' },
+  completed: { label: 'Completed', color: 'success' },
+  no_show: { label: 'No-show', color: 'warning' },
+} satisfies StatusMap;
+
+export const TXN_STATUS = {
+  Paid: { label: 'Paid', color: 'success' },
+  Failed: { label: 'Failed', color: 'error' },
+  Cancelled: { label: 'Cancelled', color: 'default' },
+} satisfies StatusMap;
+
+export const PAYOUT_STATUS = {
+  Paid: { label: 'Paid', color: 'success' },
+  'Carried over': { label: 'Carried over', color: 'warning', hint: 'The balance was under the payout minimum, so it moved to the next week.' },
+} satisfies StatusMap;
+
+export const VETTING_STATUS = {
+  pending: { label: 'Awaiting approval', color: 'warning' },
+  changes: { label: 'Changes requested', color: 'processing' },
+  approved: { label: 'Approved', color: 'success' },
+  rejected: { label: 'Rejected', color: 'error' },
+} satisfies StatusMap;
+
+export const INCIDENT_STATUS = {
+  new: { label: 'New', color: 'error' },
+  pending: { label: 'Pending investigation', color: 'warning' },
+  escalated: { label: 'Escalated', color: 'processing' },
+  resolved: { label: 'Resolved', color: 'success' },
+} satisfies StatusMap;
+
+export const USER_STATUS = {
+  Active: { label: 'Active', color: 'success' },
+  Pending: { label: 'Pending', color: 'warning' },
+  Deleted: { label: 'Deleted', color: 'default' },
+} satisfies StatusMap;
+
+export const ALERT_STATUS = {
+  new: { label: 'New', color: 'warning' },
+  reviewed: { label: 'Reviewed', color: 'default' },
+} satisfies StatusMap;
+
+export const VERIFIED = {
+  verified: {
+    label: 'Verified', color: 'success', icon: <SafetyCertificateOutlined />,
+    hint: 'A Crown English admin checked the enhanced DBS certificate and the photo ID of this teacher before the profile went live.',
+  },
+} satisfies StatusMap;
+
+export const AGE_STATUS = {
+  under13: { label: 'Under 13', color: 'processing', hint: 'Under 13: UK GDPR asks for the consent of a parent or guardian. It is recorded.' },
+  over13: { label: '13 or older', color: 'default' },
+} satisfies StatusMap;
+
+export const KEPT = {
+  locked: { label: 'Locked', color: 'processing', hint: 'Locked against deletion: this recording is kept after 30 days.' },
+} satisfies StatusMap;

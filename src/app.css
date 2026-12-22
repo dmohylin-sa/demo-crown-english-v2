@@ -1,0 +1,79 @@
+/* Page-level CSS of the Crown English demo. Colours come from antd and design variables only.
+   The design layer (src/design) draws controls, tags, cards, lists, stages and field states: nothing here restyles them. */
+
+/* Public pages (landing, sign-in, sign-up, profile gate): the brand left, the tools right, the page below */
+.public { min-height: 100vh; display: flex; flex-direction: column; }
+.public-bar { display: flex; align-items: center; gap: 8px; padding: 12px 24px; position: sticky; top: 0; z-index: 10; background: var(--ant-color-bg-layout); }
+.public-bar .spacer { flex: 1; }
+.public-main { width: 100%; margin: 0 auto; padding: 24px 24px 64px; flex: 1; }
+.public-main.content-wrap { padding-top: 12px; }
+.brand-btn { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; min-width: 0; }
+.how-step { height: 100%; }
+.how-step h3 { margin: 12px 0 4px; font-size: 16px; }
+.how-step p { margin: 0; color: var(--ant-color-text-secondary); }
+@media (max-width: 640px) { .public-bar { padding: 10px 16px; } .public-main { padding: 16px 16px 48px; } }
+
+/* Profile gate: one card per child */
+.profile-card { text-align: center; }
+.profile-card-name { display: block; margin-top: 12px; font-size: 16px; }
+
+/* A slide, a whiteboard or a shared screen on a stage (the classroom, the library preview) */
+.board { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; }
+.board.pen-on { cursor: crosshair; touch-action: none; }
+/* The slide keeps clear of the controls bar that sits on the stage */
+.board.has-controls { padding-bottom: 64px; }
+.board svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.board polyline { fill: none; stroke: var(--ant-color-error); stroke-width: 0.4; stroke-linecap: round; stroke-linejoin: round; }
+.slide-title { font-size: clamp(24px, 7cqw, 72px); font-weight: 800; color: var(--ant-color-text-heading); line-height: 1.1; padding: 0 24px; }
+.slide-body { font-size: clamp(13px, 2.2cqw, 22px); color: var(--ant-color-text-secondary); margin-top: 12px; }
+.slide-thumb { font-size: clamp(14px, 9cqw, 26px); font-weight: 800; line-height: 1.15; color: var(--ant-color-text-heading); padding: 0 16px; }
+.screen-mock { width: 78%; height: 70%; border-radius: 10px; border: 1px solid var(--ant-color-border); background: var(--ant-color-fill-quaternary); display: flex; flex-direction: column; overflow: hidden; }
+.screen-mock-bar { height: 28px; flex: none; border-bottom: 1px solid var(--ant-color-border); display: flex; align-items: center; gap: 6px; padding: 0 10px; font-size: 12px; color: var(--ant-color-text-secondary); }
+.screen-mock-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--ant-color-fill); }
+.screen-mock-bar span { margin-inline-start: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.screen-mock-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--ant-color-text-secondary); padding: 12px; }
+.stage-btn { display: inline-flex; flex: none; }
+/* Finding for the design layer: the controls bar is centred with left: 50%, so its shrink-to-fit width is half the
+   stage, and on a phone its buttons are squeezed. Until the base fixes it, the bar takes the width of its content. */
+.media-frame:not(.media-player) > .media-frame-controls { width: max-content; }
+.media-frame > .media-frame-controls > .ant-btn { flex: none; }
+
+/* Live classroom: a full-screen room outside the shell, nothing below the fold (UX40) */
+.room { height: 100dvh; display: flex; flex-direction: column; background: var(--ant-color-bg-layout); }
+.room-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 20px; background: var(--ant-color-bg-container); border-bottom: 1px solid var(--ant-color-border-secondary); }
+.room-head { min-width: 0; flex: 1 1 auto; }
+.room-title { font-weight: 700; color: var(--ant-color-text-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec { flex: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ant-color-error-text); font-size: 13px; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ant-color-error); animation: rec-pulse 1.4s ease-in-out infinite; }
+@keyframes rec-pulse { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+.room-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr); gap: 12px; padding: 12px 20px 20px; }
+.room-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow-y: auto; }
+.room-side > .media-frame { flex: none; }
+.room .is-speaking .person-avatar { box-shadow: 0 0 0 4px var(--ant-color-success); }
+.cam-off { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; opacity: 0.72; }
+@media (max-width: 991px) {
+  .room-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding: 12px; }
+  .room-side { flex-direction: row; overflow: visible; }
+  .room-side > .media-frame { flex: 1 1 0; }
+}
+
+/* A page of an uploaded document on a stage (teacher vetting) */
+.doc-page { width: min(78%, 520px); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.doc-page-mark { font-size: 34px; color: var(--ant-color-primary); }
+.doc-page-head { font-size: clamp(15px, 3.4cqw, 22px); color: var(--ant-color-text-heading); }
+.doc-page dl { width: 100%; margin: 6px 0 0; display: grid; gap: 6px; }
+.doc-page dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--ant-color-border-secondary); font-size: 13px; text-align: start; }
+.doc-page dt { color: var(--ant-color-text-secondary); }
+.doc-page dd { margin: 0; font-weight: 600; color: var(--ant-color-text); text-align: end; }
+
+/* A chat message that holds personal data or a payment link; a long text cell that may wrap to 2 lines */
+mark.flag { background: var(--ant-color-warning-bg); color: inherit; padding: 0 3px; border-radius: 4px; }
+.cell-text { max-width: 520px; white-space: normal; }
+
+/* A list as stacked rows on a phone (UX17): the count sits under the rows, where the pagination is on a desktop */
+.phone-rows { padding: 4px 8px 4px; }
+.phone-rows-total { display: block; margin-top: 12px; font-size: 13px; }
+
+/* A dark stage on the dark page has no edge of its own: the room draws a hairline round its people tiles */
+.room-side > .media-frame { box-shadow: inset 0 0 0 1px var(--ant-color-border-secondary); }

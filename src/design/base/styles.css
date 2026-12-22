@@ -1,0 +1,845 @@
+/* ============================================================================
+   Base layer - the Default look on Ant Design's palette, and the shared shell.
+   Import once in main.tsx, AFTER antd/dist/reset.css and BEFORE design.config.ts
+   (which loads the active style's style.css, so the style wins).
+
+   Colours read Ant Design CSS variables (var(--ant-...), defined inside antd's <App>)
+   or the design variables (var(--ds-...), set on <html> by DesignProvider).
+   Style modules restyle the hooks below under :root[data-design-style="<id>"]:
+     shell   .app-sider .sider-brand .app-header .brand .brand-mark .brand-name .content-wrap
+     header  .header-tools .header-icon .header-status-dot .user-menu-avatar .user-menu-head (UX27)
+     blocks  .hero .eyebrow .section-title .section-desc .icon-chip .avatar-initials
+     data    .metric-card .metric-label .metric-value .metric-sub .metric-chip .rail* .bar-list-bar
+             .status-count (.is-tinted .is-zero .is-active) .status-count-tint .status-count-label
+             .status-count-icon .status-count-value .status-count-sub (UX23: tinted blocks)
+             .time-chart* (UX30: charts over time; tones from --ds-chart-*)
+     lists   .filter-bar .filter-bar-search .filter-bar-item .filter-bar-clear .filter-bar-extra (UX10)
+     pages   .table-card (UX24: a page's one table fills the page height; tabs for several lists)
+             .ds-drawer .drawer-head .drawer-actions (UX26: side panels)
+     forms   .ant-form-item-explain (UX31: one message, air below it); field states and autofill (UX32:
+             --ds-field-status for a style's status line, wash and ring)
+     nav     :root[data-nav="pinned"] (dense nav, references/ux-layout.md UX8): a style that floats
+             .app-sider must attach it to the screen edge, top to bottom, under this attribute
+     antd    .ant-card .ant-btn .ant-input .ant-select .ant-table .ant-tag .ant-menu ...
+   ============================================================================ */
+
+html, body, #root { margin: 0; padding: 0; min-height: 100%; }
+/* The page never jumps sideways when its scrollbar comes or goes (a short page, a long page, a dialog that locks
+   the scroll): the gutter is always reserved (UX34). With the gutter reserved, the width antd takes off the body
+   while a dialog is open would shift the page the other way, so it is cancelled. */
+@supports (scrollbar-gutter: stable) {
+  html { scrollbar-gutter: stable; }
+  html body { width: 100% !important; }
+}
+body {
+  background: var(--ds-page-bg, #F4F5F7);
+  font-family: var(--ds-font-body);
+  /* Lining digits in every font: old-style ones (Raleway's default) drop 3, 4, 5, 7, 9 below the line, so a
+     badge number sits low. A feature setting, so a later font-variant-numeric: tabular-nums keeps it. */
+  font-feature-settings: "lnum";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+* { scrollbar-width: thin; scrollbar-color: rgba(128, 128, 128, 0.45) transparent; }
+
+/* ---- Fonts: headings may use a display face (the style's, or the client's when allowed) ---- */
+h1, h2, h3, h4, h5,
+.section-title, .ant-card-head-title, .ant-modal-title, .ant-drawer-title, .ant-statistic-content, .metric-value {
+  font-family: var(--ds-font-heading);
+}
+code, kbd, pre, samp, .mono { font-family: var(--ds-font-mono); }
+
+/* ---- Layout shell (references/ux-layout.md UX8): the sider runs the full height from the top and
+   carries the brand in .sider-brand, one header height tall, so the brand lines up with the header;
+   the header sits right of the sider and holds only tools. On a phone the brand moves into the header. ---- */
+.app-header {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 16px;
+  line-height: normal; /* cancel the Header's tall line-height that mis-centres inline items */
+  border-bottom: 1px solid var(--ant-color-border-secondary);
+}
+.app-header .spacer { flex: 1; }
+/* The header's right side (UX27): icon-sized items 4 px apart, the user menu last. */
+.header-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+.header-icon.ant-btn { color: var(--ant-color-text-secondary); }
+.header-icon.ant-btn:not(:disabled):hover { color: var(--ant-color-text); }
+.header-icon-disabled { display: inline-flex; cursor: not-allowed; }
+/* Status: a 10 px dot in the status colour with a ring in the header surface; it pulses while checking. */
+.header-status { display: inline-flex; align-items: center; justify-content: center; width: var(--ant-control-height, 36px); height: var(--ant-control-height, 36px); border-radius: 50%; }
+span.header-status:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 1px; }
+.header-status-wrap { display: inline-flex; }
+.header-status-mark { position: relative; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; color: var(--ant-color-text-secondary); }
+.header-status-dot { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--ant-color-text-quaternary); box-shadow: 0 0 0 2px var(--ant-color-bg-container); }
+.header-status-mark.has-icon .header-status-dot { position: absolute; right: -3px; bottom: -2px; width: 8px; height: 8px; }
+.header-status-dot.is-success { background: var(--ant-color-success); }
+.header-status-dot.is-warning { background: var(--ant-color-warning); }
+.header-status-dot.is-error { background: var(--ant-color-error); }
+.header-status-dot.is-processing { background: var(--ant-color-info); animation: ds-status-pulse 1.4s ease-in-out infinite; }
+.header-status-details { display: flex; flex-direction: column; gap: 8px; min-width: 240px; max-width: 340px; }
+.header-status-title { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ant-color-text-heading); }
+.header-status-title .header-status-dot { box-shadow: none; }
+@keyframes ds-status-pulse { 50% { opacity: 0.35; } }
+/* The user menu: one avatar button; name, role, theme and sign-out live in its menu (UX27). */
+.user-menu-trigger.ant-btn { padding: 0; }
+.user-menu-avatar.ant-avatar { background: var(--ant-color-fill-secondary); color: var(--ant-color-text-heading); font-size: 12px; font-weight: 700; }
+.user-menu-head { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 4px; min-width: 200px; max-width: 280px; }
+.user-menu-name { font-size: 14px; font-weight: 600; color: var(--ant-color-text-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-menu-meta { font-size: 12.5px; font-weight: 400; color: var(--ant-color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A toggle row inside a menu (the theme switch, UX27): it looks like a menu item and keeps the menu open. */
+:is(.ant-dropdown-menu, .ant-menu) :is(.ant-dropdown-menu-item-group-title, .ant-menu-item-group-title):has(> .menu-switch-row) { color: inherit; }
+.menu-switch-row { display: flex; align-items: center; gap: 8px; min-height: 22px; cursor: pointer; font-size: 14px; font-weight: 400; line-height: 22px; color: var(--ant-color-text); }
+.menu-switch-icon { display: inline-flex; flex: none; min-width: 14px; font-size: 14px; }
+.menu-switch-label { flex: 1 1 auto; min-width: 0; }
+.menu-switch-row .ant-switch { flex: none; margin-inline-start: 16px; }
+.ds-sheet .menu-switch-row { min-height: 40px; gap: 10px; padding-inline-start: 8px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--ant-color-text-heading); font-weight: 700; font-size: 15px; letter-spacing: -0.01em; white-space: nowrap; }
+.brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 8px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ant-color-primary); color: var(--ds-on-primary, #fff); font-weight: 800; font-size: 15px;
+}
+.brand-logo { height: 28px; width: auto; display: block; }
+
+/* Sticky, full height; the brand stays on top and the menu scrolls under it. On a phone the sider opens
+   under the header from its menu button (SKILL.md shell). It stacks above the header, so a header band never
+   clips the sider's shadow. */
+.app-sider { position: sticky; top: 0; height: 100vh; z-index: 11; }
+.app-sider > .ant-layout-sider-children { display: flex; flex-direction: column; }
+.app-sider .ant-menu-root { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; }
+.sider-brand {
+  flex: none; display: flex; align-items: center; box-sizing: border-box;
+  height: var(--ds-header-h, 60px); padding-inline: 20px;
+  border-bottom: 1px solid var(--ant-color-border-secondary);
+}
+.app-sider.ant-layout-sider-light:not(.ant-layout-sider-zero-width) { border-inline-end: 1px solid var(--ant-color-border-secondary); }
+.app-sider.ant-layout-sider-below { position: fixed; inset-inline-start: 0; top: var(--ds-header-h, 60px); height: calc(100vh - var(--ds-header-h, 60px)); z-index: 20; }
+.app-sider.ant-layout-sider-below:not(.ant-layout-sider-zero-width) { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); }
+.app-sider .ant-menu-root { font-weight: 500; }
+/* Menu rows switch fill, label and icon colour at once: a gradient fill cannot animate */
+:root .ant-menu :is(.ant-menu-item, .ant-menu-submenu-title) { transition-property: border-color, padding; }
+:root .ant-menu :is(.ant-menu-item, .ant-menu-submenu-title) :is(.ant-menu-title-content, .ant-menu-item-icon, .anticon) {
+  transition-property: opacity, margin, font-size;
+}
+/* A closed phone sider hides its menu, or group titles leak at the screen edge */
+.app-sider.ant-layout-sider-zero-width > .ant-layout-sider-children { visibility: hidden; overflow: hidden; }
+.content-wrap { max-width: 1200px; margin: 0 auto; padding: 24px 24px 64px; }
+
+/* ---- Cards: soft elevation + hover lift ---- */
+.ant-card {
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 18px rgba(16, 24, 40, 0.05);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.ant-card.ant-card-hoverable:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.12);
+  border-color: var(--ant-color-primary-border);
+}
+/* A card that can be clicked shows it at a glance on hover (UX34): an accent ring, on top of whatever the style
+   does with depth. A style whose hover is already unmistakable (a hard offset) sets --ds-hover-ring: transparent. */
+@media (hover: hover) {
+  .ant-card.ant-card-hoverable:hover { outline: 2px solid var(--ds-hover-ring, color-mix(in srgb, var(--ant-color-primary) 55%, transparent)); outline-offset: -2px; }
+}
+:root[data-theme="dark"] .ant-card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+:root[data-theme="dark"] .ant-card.ant-card-hoverable:hover { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+.ant-card-head { font-weight: 700; letter-spacing: -0.01em; }
+
+/* ---- Typography rhythm ---- */
+h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
+.eyebrow { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ant-color-primary); }
+.section-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; margin: 0; color: var(--ant-color-text-heading); }
+.section-desc { margin: 2px 0 0; font-size: 13.5px; color: var(--ant-color-text-secondary); }
+
+/* ---- Count badges ---- */
+.ant-badge .ant-badge-count { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* antd sizes the digit box of a small badge from the large one (22px): the number sat 1px low */
+.ant-badge .ant-badge-count-sm .ant-scroll-number-only { height: var(--ant-badge-indicator-height-sm, 20px); }
+
+/* ---- Tags as pills (the round corners come from the theme: Tag.borderRadiusSM) ----
+   Fills stand off the card and the page (UX33): the theme gives the neutral and the four status tags their pairs
+   (--ds-tag-*); a preset colour tag mixes its own ink into the card, so it reads on white and on grey too. */
+.ant-tag { font-weight: 600; padding-inline: 10px; }
+.ant-tag.ant-tag-filled:is(.ant-tag-magenta, .ant-tag-red, .ant-tag-volcano, .ant-tag-orange, .ant-tag-gold, .ant-tag-yellow, .ant-tag-lime, .ant-tag-green, .ant-tag-cyan, .ant-tag-blue, .ant-tag-geekblue, .ant-tag-purple, .ant-tag-pink):not(.ant-tag-disabled) {
+  background: color-mix(in srgb, currentColor 16%, var(--ant-color-bg-container));
+}
+/* The tab or segment that is on carries the weight (UX33). */
+.ant-segmented .ant-segmented-item-selected, .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn { font-weight: 600; }
+
+/* ---- Buttons of the Default look: a little volume on the primary (a soft top light and a 1 px lift) ----
+   A style module draws its own depth (Flat stays flat; Flat 2.0 and Glass have the Effects setting). */
+:root[data-design-style="default"] .ant-btn.ant-btn-variant-solid:not(:disabled):not(.ant-btn-disabled) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 62%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(16, 24, 40, 0.2);
+}
+
+/* ---- Dialogs: the close control is a circle on the title's line, clear of the rounded corner (UX34) ---- */
+.ant-modal .ant-modal-close {
+  top: 18px; inset-inline-end: 18px; width: 32px; height: 32px; border-radius: 50%;
+}
+.ant-modal .ant-modal-title { padding-inline-end: 40px; }
+
+/* ---- Alerts: the icon stays on the first line when the text wraps (UX34) ---- */
+.ant-alert:not(.ant-alert-with-description) { align-items: flex-start; }
+.ant-alert:not(.ant-alert-with-description) > .ant-alert-icon {
+  margin-block-start: calc((var(--ant-font-size, 14px) * var(--ant-line-height, 1.5714) - var(--ant-font-size-lg, 16px)) / 2);
+}
+
+/* ---- A text area with a counter keeps the counter's line: what follows never touches it (UX34) ---- */
+.ant-input-textarea-show-count { margin-block-end: calc(var(--ant-font-size, 14px) * var(--ant-line-height, 1.5714) + 2px); }
+
+/* ---- Tables ---- */
+/* A sorted column is marked by the arrow in its header, not by a tinted column (UX34). */
+.ant-table-wrapper .ant-table-thead th.ant-table-column-sort { background: var(--ant-table-header-bg); }
+.ant-table-wrapper td.ant-table-column-sort:not(.ant-table-cell-fix) { background: transparent; }
+/* Rows change colour at once on hover and selection: a fade trails the pointer */
+:root .ant-table-wrapper .ant-table-tbody > tr > td { transition: none; }
+/* Each table is its own stacking context: pinned cells (z-index 15+) stay under the sticky header */
+.ant-table-wrapper { isolation: isolate; }
+.ant-table-thead > tr > th { text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; font-weight: 700; }
+.ant-table-tbody > tr.is-clickable { cursor: pointer; } /* opt in: rowClassName={() => 'is-clickable'} */
+.avatar-initials {
+  width: 38px; height: 38px; border-radius: 11px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 13px;
+  color: var(--ant-color-text-heading); background: var(--ds-tag-neutral-bg, var(--ant-color-fill-secondary));
+}
+
+/* ---- Hero band (dark in both modes; the glow follows the primary colour) ---- */
+.hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  border-radius: 20px; padding: 34px 34px 30px; color: #fff;
+  background:
+    radial-gradient(900px 320px at 88% -10%, color-mix(in srgb, var(--ant-color-primary) 55%, transparent), transparent 60%),
+    linear-gradient(135deg, #16171A 0%, #181B22 55%, color-mix(in srgb, var(--ant-color-primary) 15%, #0E1116) 100%);
+  box-shadow: 0 14px 40px rgba(10, 16, 28, 0.28);
+}
+.hero::after {
+  content: ""; position: absolute; right: -60px; top: -60px; width: 260px; height: 260px; z-index: -1;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ant-color-primary) 30%, transparent), transparent 65%);
+  pointer-events: none;
+}
+:root[data-theme="dark"] .hero { box-shadow: none; border: 1px solid var(--ant-color-border-secondary); }
+.hero h1 { color: #fff; margin: 12px 0 8px; font-size: 34px; font-weight: 700; line-height: 1.15; }
+.hero .sub { color: rgba(255, 255, 255, 0.72); font-size: 15px; max-width: 660px; }
+.hero .eyebrow { color: color-mix(in srgb, var(--ant-color-primary) 55%, #fff); }
+
+/* ---- Metric tiles (MetricCard) ---- */
+.metric-card > .ant-card-body { padding: 18px; }
+.metric-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.metric-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; color: var(--ant-color-text-secondary); }
+.metric-value { font-size: 27px; font-weight: 700; line-height: 1.1; margin-top: 7px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ant-color-text-heading); }
+.metric-sub { font-size: 12px; margin-top: 5px; color: var(--ant-color-text-secondary); }
+/* Tiles in one row keep one height (UX18): one-line label and sub line ending in "...", the tile fills its column. */
+.metric-card, .status-count { height: 100%; }
+.metric-label, .metric-sub { display: block; max-width: 100%; }
+.metric-label.ant-typography, .metric-sub.ant-typography { color: inherit; }
+.metric-sub.ant-typography { color: var(--ant-color-text-secondary); }
+.metric-chip {
+  width: 42px; height: 42px; border-radius: 13px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 19px;
+  color: var(--ant-color-text-heading); background: var(--ant-color-fill-secondary);
+}
+.metric-card.tone-primary .metric-value,
+.metric-card.tone-primary .metric-chip { color: var(--ant-color-primary); }
+.metric-card.tone-primary .metric-chip { background: var(--ant-color-primary-bg); }
+
+/* ---- Status count (StatusCount, UX23): a stat tile of the MetricCard family with a status tint ----
+   One tile skeleton in the app: the label, the number in the heading ink, one line under it, the icon chip on the
+   right (the .metric-* hooks, so a style's tile rules cover both). The status colour fills the tile as a light tint
+   (.status-count-tint, an overlay element, so it sits on any style's card surface: plain, glass, soft-UI or a
+   gradient, and leaves the style's own ::before / ::after alone) and colours the icon chip.
+   No tint for a neutral status (tone default), a count that is not a status (no tone) or a count of 0. */
+.status-count { position: relative; isolation: isolate; --status-tint: 11%; }
+:root[data-theme="dark"] .status-count { --status-tint: 17%; }
+.status-count-tint {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: color-mix(in srgb, var(--status-color) var(--status-tint), transparent);
+}
+:root .status-count .metric-chip.status-count-icon {
+  color: var(--status-color, var(--ant-color-text-secondary));
+  background: color-mix(in srgb, var(--status-color, var(--ant-color-text-quaternary)) 16%, var(--ant-color-bg-container));
+}
+:root .status-count.is-zero .metric-chip.status-count-icon { color: var(--ant-color-text-quaternary); background: var(--ant-color-fill-tertiary); }
+.status-count.is-zero .status-count-value { color: var(--ant-color-text-tertiary); }
+.status-count.is-active { outline: 2px solid var(--ant-color-primary); outline-offset: -2px; }
+.status-count[role="button"]:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 2px; }
+
+/* ---- Generic icon chip (feature cards, diagram nodes) ---- */
+.icon-chip {
+  width: 46px; height: 46px; border-radius: 14px;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 22px;
+  color: var(--ant-color-primary); background: var(--ant-color-primary-bg);
+}
+
+/* ---- Bar list (BarList): one measure by category ---- */
+.bar-list-row { display: grid; grid-template-columns: minmax(0, var(--bar-label-w, 200px)) 1fr; gap: 10px; align-items: center; padding: 5px 0; }
+.bar-list-label { font-size: 13px; font-weight: 600; color: var(--ant-color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-list-plot { display: flex; align-items: center; gap: 8px; min-width: 0; border-inline-start: 1px solid var(--ant-color-border-secondary); }
+.bar-list-bar { flex: none; height: 16px; border-radius: 0 4px 4px 0; }
+.bar-list-value { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ant-color-text-heading); white-space: nowrap; }
+
+/* ---- Chart over time (TimeChart, UX30): hairline grid, round-topped columns, a tooltip with every series ---- */
+.time-chart { position: relative; min-width: 0; transition: opacity 0.2s ease; }
+.time-chart.is-refetching { opacity: 0.5; }
+.time-chart-plot { position: relative; min-width: 0; outline: none; border-radius: 6px; }
+.time-chart-plot:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 4px; }
+.time-chart-svg { display: block; overflow: visible; touch-action: pan-y; }
+.time-chart-grid { stroke: var(--ant-color-border-secondary); stroke-width: 1; shape-rendering: crispEdges; }
+.time-chart-base { stroke: var(--ant-color-border); stroke-width: 1; shape-rendering: crispEdges; }
+.time-chart-tick { font-size: 11px; fill: var(--ant-color-text-secondary); font-variant-numeric: tabular-nums; }
+.time-chart-svg g.is-dim { opacity: 0.45; }
+.time-chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.time-chart-area { opacity: 0.1; }
+.time-chart-dot { stroke: var(--ant-color-bg-container); stroke-width: 2; }
+.time-chart-cross { stroke: var(--ant-color-text-quaternary); stroke-width: 1; }
+.time-chart-hit { fill: transparent; cursor: default; }
+.time-chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; padding: 0; list-style: none; font-size: 12.5px; color: var(--ant-color-text-secondary); }
+.time-chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.time-chart-swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.time-chart-key { width: 12px; height: 2px; border-radius: 1px; flex: none; display: inline-block; }
+.time-chart-tip {
+  position: absolute; top: 0; z-index: 2; width: 200px; pointer-events: none;
+  padding: 8px 10px; border-radius: 8px; font-size: 12.5px;
+  background: var(--ant-color-bg-elevated); color: var(--ant-color-text); box-shadow: var(--ant-box-shadow-secondary);
+}
+.time-chart-tip-head { margin-bottom: 4px; font-weight: 600; color: var(--ant-color-text-heading); }
+.time-chart-tip-row { display: grid; grid-template-columns: 12px auto 1fr; align-items: center; gap: 8px; line-height: 1.6; }
+.time-chart-tip-row strong { font-variant-numeric: tabular-nums; color: var(--ant-color-text-heading); }
+.time-chart-tip-row span:last-child { color: var(--ant-color-text-secondary); }
+.time-chart-tip-row.is-total { margin-top: 2px; padding-top: 2px; border-top: 1px solid var(--ant-color-split); }
+.time-chart-empty { height: 100%; display: flex; align-items: center; justify-content: center; }
+.time-chart.is-loading { overflow: hidden; }
+/* The accessible twin of the chart: every number, for screen readers (visually hidden). */
+.time-chart-table { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) { .time-chart { transition: none; } .header-status-dot.is-processing { animation: none; } }
+
+/* ---- Stage rail (StageRail) ---- */
+.rail { display: flex; position: relative; list-style: none; margin: 0; padding: 8px 0 2px; }
+.rail-step { flex: 1; text-align: center; position: relative; min-width: 0; }
+.rail-step:not(:first-child)::before {
+  content: ""; position: absolute; top: 16px; left: -50%; width: 100%; height: 3px;
+  background: var(--ant-color-fill-secondary); z-index: 0; border-radius: 2px;
+}
+.rail-step.on:not(:first-child)::before { background: var(--ant-color-primary); }
+.rail-dot {
+  position: relative; z-index: 1; width: 34px; height: 34px; border-radius: 50%; margin: 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  background: var(--ant-color-bg-container); border: 2px solid var(--ant-color-border); color: var(--ant-color-text-tertiary);
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.rail-dot.done { background: var(--ant-color-primary); border-color: var(--ant-color-primary); color: var(--ds-on-primary, #fff); }
+.rail-dot.current { border-color: var(--ant-color-primary); color: var(--ant-color-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ant-color-primary) 16%, transparent); }
+.rail-dot.error { background: var(--ant-color-error); border-color: var(--ant-color-error); color: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ant-color-error) 16%, transparent); }
+.rail-label { display: block; margin-top: 8px; font-size: 11px; line-height: 1.25; padding: 0 4px; color: var(--ant-color-text-secondary); }
+.rail-label.active { color: var(--ant-color-text-heading); font-weight: 700; }
+
+/* ---- Small screens ---- */
+@media (max-width: 640px) {
+  .bar-list-row { grid-template-columns: 1fr; gap: 4px; }
+  .bar-list-label { white-space: normal; }
+  .app-header { gap: 10px; padding-inline: 12px; }
+  /* The product name stays: it identifies the app (UX8). In the phone header it gives way first and ends in "...". */
+  .app-header .brand { flex: 0 1 auto; }
+  .content-wrap { padding: 16px 16px 48px; }
+  /* A card head with controls wraps on a phone, so the title keeps its line (UX4) */
+  .ant-card-head-wrapper:has(> .ant-card-extra) { flex-wrap: wrap; row-gap: 10px; }
+  .ant-card-head-wrapper:has(> .ant-card-extra) > .ant-card-head-title { flex: 1 0 100%; }
+  .ant-card-head-wrapper > .ant-card-extra { margin-inline-start: 0; max-width: 100%; }
+  .rail-label { display: none; }
+  .rail-label.active { display: block; }
+  .hero { padding: 26px 22px 24px; }
+  .hero h1 { font-size: 26px; }
+}
+
+/* Four option cards in a row need a desktop: two per row on a tablet. */
+@media (min-width: 641px) and (max-width: 991px) { .choice-group { grid-template-columns: repeat(min(var(--choice-cols, 3), 2), minmax(0, 1fr)); } }
+
+/* Only a header too narrow for a few letters of the name shows the mark alone. */
+@media (max-width: 340px) { .app-header .brand-name { display: none; } }
+
+/* A count badge at the end of a menu label keeps its whole outline ring: the label box clips its overflow. */
+.ant-menu-title-content .ant-badge { margin-inline-end: 2px; }
+
+/* A table never widens the flex box or card around it: a wide one scrolls inside its own box (UX4). */
+.ant-table-wrapper { min-width: 0; max-width: 100%; }
+/* A table fills its card: scroll={{ x: 'max-content' }} would leave a narrow table short of the card's edge (UX24). */
+.ant-table-content > table, .ant-table-body > table, .ant-table-header > table { min-width: 100%; }
+/* Cards that share a row are as tall as the tallest one (UX18), and their body fills that height, so anything
+   pushed to the bottom of a card (margin-top: auto) lines up across the row. */
+.ant-row > .ant-col > .ant-card { height: 100%; display: flex; flex-direction: column; }
+.ant-row > .ant-col > .ant-card > .ant-card-body { flex: 1 1 auto; }
+
+/* ---- A list page's table fills the page height (TableCard, UX24) ----
+   TableCard sets the card's height (window bottom minus the card's top) and hands the Table a scroll.y. Here every
+   box from the card body down to .ant-table-body is a flex column, so the rows area takes whatever height is left
+   under the head, the toolbar and the pagination: the header row stays, the rows scroll, the pagination sits on the
+   card's bottom edge, and a short list still fills the card. The !important beats the max-height antd writes inline
+   from scroll.y. Only .is-fill: on a phone the card keeps its natural height. */
+.table-card.is-fill { display: flex; flex-direction: column; }
+.table-card.is-fill > .ant-card-head { flex: none; }
+.table-card.is-fill > .ant-card-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.table-card.is-fill > .ant-card-body > * { flex: none; }
+/* antd 6.7: .ant-table-wrapper > .ant-spin (.ant-spin-nested-loading before) > .ant-spin-container > .ant-table */
+.table-card.is-fill > .ant-card-body > .ant-table-wrapper,
+.table-card.is-fill .ant-table-wrapper > :is(.ant-spin, .ant-spin-nested-loading),
+.table-card.is-fill .ant-table-wrapper > * > .ant-spin-container,
+.table-card.is-fill .ant-table-wrapper .ant-spin-container > .ant-table,
+.table-card.is-fill .ant-table-wrapper .ant-table > .ant-table-container {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+}
+.table-card.is-fill .ant-table-wrapper :is(.ant-table-title, .ant-table-header, .ant-table-footer, .ant-table-pagination) { flex: none; }
+.table-card.is-fill .ant-table-body { flex: 1 1 0; min-height: 0; max-height: none !important; }
+/* An empty list centres its empty state in the rows area instead of leaving it at the top. */
+.table-card.is-fill .ant-table-body > table:has(.ant-table-placeholder) { height: 100%; }
+.table-card-toolbar { margin-bottom: 12px; }
+.table-card-toolbar:empty { display: none; }
+/* With tabs, the toolbar shares their row: tabs left, search and filters right (UX10). */
+.table-card.has-tab-toolbar > .ant-card-head .ant-tabs-nav { gap: 16px; }
+.table-card.has-tab-toolbar > .ant-card-head .ant-tabs-nav-wrap { flex: 0 1 auto; }
+.table-card.has-tab-toolbar > .ant-card-head .ant-tabs-extra-content { flex: 1 1 0; min-width: 0; }
+.table-card-toolbar.is-in-tabs { margin-bottom: 0; }
+.table-card-toolbar.is-in-tabs .filter-bar { justify-content: flex-end; }
+.table-card-toolbar.is-in-tabs .filter-bar-extra { margin-inline-start: 0; }
+/* The note: one muted line at the bottom left; with a pagination row it sits on that row (UX10). */
+.table-card-note { flex: none; display: flex; align-items: center; gap: 6px; min-height: var(--ant-control-height, 36px); margin-top: 12px; font-size: 12.5px; color: var(--ant-color-text-secondary); }
+.table-card.has-note:has(.ant-table-pagination) .table-card-note { max-width: 50%; margin-top: calc(-1 * var(--ant-control-height, 36px) - var(--table-card-pg-gap, 16px)); margin-bottom: var(--table-card-pg-gap, 16px); pointer-events: none; }
+/* A fill page ends 24 px above the window's bottom: the style's tall page-end padding would push it off screen.
+   The doubled class outranks every style's .content-wrap padding. */
+:root .content-wrap.content-wrap:has(:is(.table-card, .fill-card).is-fill) { padding-bottom: 24px; }
+
+/* ---- Filter bar (FilterBar, UX10): search, the filters at fixed widths, "Clear filters", list tools right ---- */
+.filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.filter-bar-item { display: inline-flex; flex: none; }
+.filter-bar-name { color: var(--ant-color-text-secondary); font-weight: 500; margin-inline-end: 2px; }
+.filter-bar-clear.ant-btn { padding-inline: 4px; }
+.filter-bar-extra { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.table-card-toolbar .filter-bar { margin-bottom: 0; }
+
+/* ---- Side panels (DetailDrawer, UX26): title and status on one line, actions in one footer row ---- */
+.ds-drawer .ant-drawer-header-title, .ds-drawer .ant-drawer-title { min-width: 0; }
+.ds-drawer .ant-drawer-title { flex: 1 1 auto; }
+.drawer-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.drawer-head-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.drawer-head-title { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.drawer-head-title .clamp-text { font: inherit; color: inherit; }
+.drawer-head-status { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.drawer-head-status .ant-tag { margin-inline-end: 0; }
+.drawer-head-sub { display: block; min-width: 0; font-size: 12.5px; font-weight: 400; line-height: 1.5; color: var(--ant-color-text-secondary); }
+.drawer-head-sub .clamp-text { font: inherit; color: inherit; }
+.drawer-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.drawer-actions-spacer { flex: 1 1 auto; }
+.drawer-action-disabled { display: inline-block; cursor: not-allowed; }
+
+/* ---- Entity cards: one skeleton per row, the footer pinned to the bottom (UX20) ---- */
+.entity-card { height: 100%; display: flex; flex-direction: column; }
+.entity-card > .ant-card-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.entity-card-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.entity-card-footer {
+  margin-top: auto; padding-top: 12px; border-top: 1px solid var(--ant-color-border-secondary);
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0;
+}
+.entity-card-note { flex: 1 1 160px; min-width: 0; color: var(--ant-color-text-secondary); font-size: 12.5px; }
+.entity-card-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
+.entity-card-actions:only-child { flex: 1 1 auto; } /* no note: the controls own the row (a full-width input fits) */
+
+/* With a picture (cover), the name and the status sit under it (UX41). */
+.entity-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.entity-card-title { flex: 1 1 auto; min-width: 0; font-family: var(--ds-font-heading); font-size: 16px; font-weight: 700; line-height: 1.4; color: var(--ant-color-text-heading); }
+.entity-card-extra { flex: none; display: inline-flex; }
+.entity-card-extra .ant-tag { margin-inline-end: 0; }
+.entity-card.has-cover > .ant-card-cover { overflow: hidden; }
+
+/* ---- Cropped text and lists: "..." and the full text on hover, only when cut (UX18, UX20) ---- */
+.clamp-text { min-width: 0; max-width: 100%; color: inherit; font-size: inherit; }
+/* One line is a block of its own (antd makes it inline-block, so two short ones would share a line). More lines keep
+   antd's -webkit-box: a display here would undo the line clamp. */
+span.clamp-text { display: block; }
+div.clamp-text, .clamp-text.ant-typography { margin: 0; }
+.clamp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; min-width: 0; }
+.clamp-list-item { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.clamp-list-item > .clamp-text { flex: 1 1 auto; }
+.clamp-list-icon { flex: none; }
+.clamp-list-full { max-width: 340px; }
+.clamp-more { all: unset; cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--ant-color-primary); border-radius: 4px; }
+.clamp-more:hover { text-decoration: underline; }
+.clamp-more:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 2px; }
+
+/* ---- Field head: label, mark and a one-line description above every input (UX21) ---- */
+.field-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-bottom: 6px; }
+.field-head-label { font-weight: 600; font-size: 13px; color: var(--ant-color-text-heading); }
+.field-head-req { color: var(--ds-field-error, var(--ant-color-error)); }
+.field-head-opt { font-weight: 400; color: var(--ant-color-text-secondary); }
+.field-head-hint { display: block; font-weight: 400; font-size: 12px; line-height: 1.5; color: var(--ant-color-text-secondary); }
+/* Inside an antd Form.Item the field head is the whole label: full width, its own height, no extra margin. */
+.ant-form-item-label > label:has(> .field-head) { display: flex; width: 100%; height: auto; }
+.ant-form-item-label .field-head { width: 100%; margin-bottom: 0; }
+
+/* ---- Form errors (UX21, B10): one message per field, and air between it and the next field's label ----
+   antd keeps the error inside the item's bottom margin (24 px), so a one-line error sat 2 px above the next label. */
+.ant-form-item .ant-form-item-explain { padding-block: 2px 10px; line-height: 1.45; }
+.ant-form-item .ant-form-item-explain-error + .ant-form-item-explain-error { margin-top: 2px; }
+
+/* ---- Field states (UX32): one calm status treatment in every style ----
+   The theme gives error and warning one ink at 4.5:1 (--ds-field-error / -warning; line, message, ring) and keeps
+   field icons out of the status colour. --ds-field-status carries that ink to a style's own line, tint and ring. */
+:is(.ant-input-status-error, .ant-input-affix-wrapper-status-error, .ant-input-number-status-error, .ant-input-number-affix-wrapper-status-error, .ant-select-status-error, .ant-picker-status-error) { --ds-field-status: var(--ds-field-error); }
+:is(.ant-input-status-warning, .ant-input-affix-wrapper-status-warning, .ant-input-number-status-warning, .ant-input-number-affix-wrapper-status-warning, .ant-select-status-warning, .ant-picker-status-warning) { --ds-field-status: var(--ds-field-warning); }
+/* Prefix and suffix icons: the secondary ink in every state (never red), the disabled ink when off. */
+.ant-input-affix-wrapper > :is(.ant-input-prefix, .ant-input-suffix), :is(.ant-input-number-prefix, .ant-select-prefix, .ant-picker-prefix) { color: var(--ant-color-text-secondary); }
+:is(.ant-input-affix-wrapper-disabled, .ant-input-number-disabled, .ant-select-disabled, .ant-picker-disabled) :is(.ant-input-prefix, .ant-input-suffix, .ant-input-number-prefix, .ant-select-prefix, .ant-picker-prefix) { color: var(--ant-color-text-disabled); }
+/* Browser autofill keeps the style's plate and ink. Chrome and Safari paint an autofilled input with their own
+   !important fill (light blue, yellow, olive in dark). An input inside a wrapper clips that fill away, so the wrapper
+   paints every state; a bare input keeps the fill it had, because the browser's fill transition never finishes.
+   !important only because the browser's fill is !important and a style's field transition would otherwise win. */
+:root :is(input, textarea, select):is(:-webkit-autofill, :autofill) {
+  -webkit-text-fill-color: var(--ant-color-text) !important;
+  caret-color: var(--ant-color-text);
+  transition: background-color 600000s 0s, color 600000s 0s !important;
+}
+:root :is(.ant-input-affix-wrapper, .ant-input-number, .ant-picker, .ant-select, .ant-mentions) :is(input, textarea):is(:-webkit-autofill, :autofill) {
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+}
+
+/* ============================================================================
+   Page and record patterns (round 4): the hooks below are restyled by a style only where its look asks for it.
+   ============================================================================ */
+
+/* ---- Page head (PageHead, UX1, UX35): the way back, the title with its status on one centre line, actions right ---- */
+.page-head { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.page-head-back.ant-btn { align-self: flex-start; height: auto; min-height: 24px; padding: 0; margin-bottom: 2px; font-weight: 500; }
+.page-head-row { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px 16px; }
+.page-head-main { flex: 1 1 320px; min-width: 0; }
+.page-head-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; }
+.page-head-title { min-width: 0; overflow-wrap: anywhere; }
+.page-head-status { display: inline-flex; align-items: center; flex: none; }
+.page-head-status .ant-tag { margin-inline-end: 0; }
+.page-head-sub { max-width: 75ch; }
+.page-head-action { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: none; }
+
+/* ---- Zones (Zone, IconTitle, UX36): parts of one card; more air above a title than under it ---- */
+.zone { min-width: 0; }
+.zone + .zone { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--ds-divider, var(--ant-color-border-secondary)); }
+.zone-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; margin-bottom: 10px; }
+.zone-extra { flex: none; display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ant-color-text-secondary); }
+.icon-title { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-family: var(--ds-font-body); font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ant-color-text-heading); }
+:is(h2, h3).icon-title { font-size: 14px; line-height: 22px; }
+.icon-title-icon { display: inline-flex; flex: none; font-size: 16px; color: var(--ant-color-text-secondary); }
+.icon-title-text { min-width: 0; }
+
+/* ---- Item rows (ItemList, UX37): icon chip top left, title and one muted line, status and controls right ---- */
+.item-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; }
+.item-row { display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 12px 0; }
+.item-list.is-plain > .item-row + .item-row { border-top: 1px solid var(--ds-divider, var(--ant-color-border-secondary)); }
+.item-list.is-plain > .item-row:first-child { padding-top: 0; }
+.item-list.is-plain > .item-row:last-child { padding-bottom: 0; }
+.item-list.is-cards { gap: 8px; }
+.item-list.is-cards > .item-row { padding: 12px 14px; border-radius: var(--ds-radius-panel, 12px); background: var(--ant-color-fill-quaternary); }
+.item-row-icon {
+  flex: none; width: 32px; height: 32px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+  color: var(--ant-color-text-secondary); background: var(--ds-tag-neutral-bg, var(--ant-color-fill-secondary));
+}
+.item-row-icon.tone-primary { color: var(--ant-color-primary); background: var(--ant-color-primary-bg); }
+.item-row-icon.tone-success { color: var(--ds-tag-success-ink, var(--ant-color-success)); background: var(--ds-tag-success-bg, var(--ant-color-success-bg)); }
+.item-row-icon.tone-warning { color: var(--ds-tag-warning-ink, var(--ant-color-warning)); background: var(--ds-tag-warning-bg, var(--ant-color-warning-bg)); }
+.item-row-icon.tone-error { color: var(--ds-tag-error-ink, var(--ant-color-error)); background: var(--ds-tag-error-bg, var(--ant-color-error-bg)); }
+.item-row-lead { flex: none; display: inline-flex; }
+.item-row-body { flex: 1 1 auto; min-width: 0; min-height: 32px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.item-row-title { font-weight: 600; line-height: 1.4; color: var(--ant-color-text-heading); overflow-wrap: anywhere; }
+.item-row-meta { font-size: 12.5px; line-height: 1.45; color: var(--ant-color-text-secondary); overflow-wrap: anywhere; }
+.item-row-extra, .item-row-action { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; }
+.item-row-extra { font-size: 12.5px; color: var(--ant-color-text-secondary); }
+.item-row-extra .ant-tag { margin-inline-end: 0; }
+.item-row.is-clickable { cursor: pointer; border-radius: 10px; }
+.item-list.is-plain > .item-row.is-clickable { padding-inline: 10px; }
+.item-list.is-plain > .item-row.is-clickable, .item-list.is-plain > .item-row.is-clickable + .item-row { border-top-color: transparent; }
+@media (hover: hover) { .item-row.is-clickable:hover { background: var(--ant-color-fill-tertiary); } }
+.item-row.is-clickable:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 1px; }
+.item-list-empty { margin: 0; color: var(--ant-color-text-secondary); }
+
+/* ---- Option cards (ChoiceGroup, UX38): the chosen card shows a ring, a soft fill and a check mark ----
+   --ds-edge: the outline of a control that is not chosen yet; it reads in every style, also where the style's own
+   borders are transparent. */
+:root { --ds-edge: color-mix(in srgb, var(--ant-color-text, #101828) 24%, transparent); }
+.choice-group, .step-flow { --ds-edge: color-mix(in srgb, var(--ant-color-text) 24%, transparent); }
+.choice-group { display: grid; grid-template-columns: repeat(var(--choice-cols, 3), minmax(0, 1fr)); gap: var(--ds-gap, 12px); min-width: 0; }
+.choice-card {
+  position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  padding: 16px 46px 16px 16px; border-radius: var(--ds-radius-panel, 12px); cursor: pointer;
+  background: var(--ant-color-bg-container); box-shadow: inset 0 0 0 1px var(--ds-edge);
+  transition: box-shadow 0.16s ease, background-color 0.16s ease;
+}
+@media (hover: hover) {
+  .choice-card:not(.is-selected):not(.is-disabled):hover { background: var(--ant-color-fill-quaternary); box-shadow: inset 0 0 0 1px var(--ant-color-text-tertiary); }
+}
+.choice-card.is-selected { background: var(--ant-color-primary-bg); box-shadow: inset 0 0 0 2px var(--ant-color-primary); }
+.choice-card:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 2px; }
+.choice-card.is-disabled { opacity: 0.55; cursor: not-allowed; }
+.choice-card-mark {
+  position: absolute; top: 14px; inset-inline-end: 14px; width: 20px; height: 20px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
+  color: var(--ds-on-primary, #fff); box-shadow: inset 0 0 0 2px var(--ds-edge);
+}
+.choice-card.is-selected .choice-card-mark { background: var(--ant-color-primary); box-shadow: none; }
+.choice-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.choice-card-title { font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--ant-color-text-heading); }
+.choice-card-badge { display: inline-flex; }
+.choice-card-badge .ant-tag { margin-inline-end: 0; }
+.choice-card-desc { font-size: 13px; line-height: 1.45; color: var(--ant-color-text-secondary); }
+.choice-card-content { margin-top: 8px; min-width: 0; }
+
+/* ---- Steps of one task (StepFlow, UX2, UX38): a number in a circle, a line that joins the numbers ---- */
+.step-flow { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; }
+.step-flow-item { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 16px; min-width: 0; }
+.step-flow-rail { display: flex; flex-direction: column; align-items: center; }
+.step-flow-mark {
+  flex: none; width: 32px; height: 32px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
+  color: var(--ant-color-text-tertiary); background: var(--ant-color-bg-container); box-shadow: inset 0 0 0 2px var(--ds-edge);
+}
+.step-flow-item.is-current .step-flow-mark {
+  color: var(--ds-on-primary, #fff); background: var(--ant-color-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ant-color-primary) 18%, transparent);
+}
+.step-flow-item.is-done .step-flow-mark { color: var(--ant-color-primary); background: var(--ant-color-primary-bg); box-shadow: inset 0 0 0 2px var(--ant-color-primary); }
+.step-flow-line { flex: 1 1 auto; width: 2px; min-height: 18px; margin: 6px 0; border-radius: 1px; background: var(--ds-edge); }
+.step-flow-item.is-done .step-flow-line { background: var(--ant-color-primary); }
+.step-flow-item:last-child .step-flow-line { display: none; }
+.step-flow-main { min-width: 0; padding-bottom: 28px; }
+.step-flow-item:last-child .step-flow-main { padding-bottom: 0; }
+.step-flow-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 32px; }
+.step-flow-titles { min-width: 0; padding-top: 3px; }
+.step-flow-item.is-locked .step-flow-title { color: var(--ant-color-text-tertiary); }
+.step-flow-summary.section-desc { font-weight: 600; color: var(--ant-color-text); }
+.step-flow-change.ant-btn { flex: none; height: auto; min-height: 24px; padding: 0; margin-top: 4px; }
+.step-flow-content { margin-top: 14px; min-width: 0; }
+.step-flow-locked { margin: 4px 0 0; font-size: 13px; color: var(--ant-color-text-tertiary); }
+
+/* ---- Slot grid and period switch (SlotGrid, PeriodNav, UX39): the free options only, by day ---- */
+.slot-grid { min-width: 0; }
+.slot-grid.is-rows { display: flex; flex-direction: column; }
+.slot-grid.is-rows > .slot-day { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 0; }
+.slot-grid.is-rows > .slot-day:first-child { padding-top: 0; }
+.slot-grid.is-rows > .slot-day:last-child { padding-bottom: 0; }
+.slot-grid.is-rows > .slot-day + .slot-day { border-top: 1px solid var(--ds-divider, var(--ant-color-border-secondary)); }
+.slot-day-name { font-weight: 600; line-height: var(--ant-control-height, 36px); color: var(--ant-color-text-heading); }
+.slot-day-slots { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.slot.ant-btn { min-width: 76px; font-variant-numeric: tabular-nums; }
+.slot-grid.is-columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(104px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 2px; }
+.slot-grid.is-columns > .slot-day { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.slot-grid.is-columns .slot-day-name { line-height: 1.4; text-align: center; padding-bottom: 8px; border-bottom: 1px solid var(--ds-divider, var(--ant-color-border-secondary)); }
+.slot-grid.is-columns .slot-day-slots { flex-direction: column; flex-wrap: nowrap; }
+.slot-grid.is-columns .slot.ant-btn { width: 100%; }
+.slot-grid-empty { margin: 0; color: var(--ant-color-text-secondary); }
+.period-nav { display: inline-flex; align-items: center; gap: 4px; }
+.period-nav-label { min-width: 148px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ant-color-text-heading); white-space: nowrap; }
+
+/* ---- Media stage and player (MediaFrame, MediaPlayer, UX42): real ratio, a label, controls on the stage ---- */
+.media-frame {
+  position: relative; isolation: isolate; overflow: hidden; width: 100%; min-width: 0;
+  display: flex; align-items: center; justify-content: center; border-radius: var(--ds-radius-panel, 12px);
+}
+.media-frame.is-dark { background: #101216; color: #fff; }
+.media-frame.is-light { background: var(--ant-color-bg-container); color: var(--ant-color-text); box-shadow: inset 0 0 0 1px var(--ds-edge, var(--ant-color-border)); }
+.media-frame-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.media-frame-stage > :is(img, video) { width: 100%; height: 100%; object-fit: cover; }
+/* A box with a known height (a flex child with min-height: 0) fits the stage inside it both ways, at its ratio. */
+.media-fit { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; container-type: size; }
+.media-fit > .media-frame { width: min(100cqw, calc(100cqh * (var(--media-ratio, 16 / 9)))); }
+.media-frame-label, .media-frame-badge {
+  position: absolute; z-index: 1; inset-inline-start: 10px; max-width: calc(100% - 64px);
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; line-height: 18px; color: #fff; background: rgba(0, 0, 0, 0.64);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.media-frame.is-light :is(.media-frame-label, .media-frame-badge) { background: rgba(16, 18, 22, 0.72); }
+.media-frame-label { bottom: 10px; }
+.media-frame-badge { top: 10px; }
+.media-frame:has(> .media-frame-controls) > .media-frame-label { bottom: auto; top: 10px; }
+.media-frame:has(> .media-frame-controls):has(> .media-frame-label) > .media-frame-badge { top: 40px; }
+/* A stage inside a stage (the people of a recorded call) is one step lighter, so each tile shows its edge. */
+.media-frame.is-dark .media-frame.is-dark { background: #262A32; }
+/* A small tile (a phone, a strip of faces) keeps its label readable and its face clear of it. */
+.media-frame { container-type: inline-size; }
+@container (max-width: 190px) {
+  .media-frame-label, .media-frame-badge { inset-inline-start: 4px; max-width: calc(100% - 8px); padding: 1px 7px; font-size: 10.5px; line-height: 16px; }
+  .media-frame-label { bottom: 4px; }
+  .media-frame-stage > .person-avatar { transform: scale(0.56); transform-origin: 50% 30%; }
+}
+.media-frame-full.ant-btn { position: absolute; z-index: 2; top: 8px; inset-inline-end: 8px; }
+.media-frame-controls {
+  position: absolute; z-index: 2; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: calc(100% - 20px);
+  display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.64); transition: opacity 0.16s ease;
+}
+@media (hover: hover) {
+  .media-frame:not(.shows-controls) > .media-frame-controls { opacity: 0; }
+  .media-frame:not(.shows-controls):is(:hover, :focus-within) > .media-frame-controls { opacity: 1; }
+}
+/* Controls on a stage are one family in every style: round, light on the dark bar; primary (a tool that is on) and
+   danger (leave, end) keep the style's own fills. The tripled class outranks a style's button rules. */
+.media-frame.media-frame.media-frame .media-frame-controls .ant-btn:not(.ant-btn-color-primary):not(.ant-btn-color-dangerous) {
+  color: #fff; background: rgba(255, 255, 255, 0.16); border-color: transparent; box-shadow: none; transform: none;
+}
+.media-frame.media-frame.media-frame .media-frame-controls .ant-btn:not(.ant-btn-color-primary):not(.ant-btn-color-dangerous):not(:disabled):hover { color: #fff; background: rgba(255, 255, 255, 0.3); }
+.media-frame.media-frame.media-frame .media-frame-controls .ant-btn:disabled { color: rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.08); border-color: transparent; }
+.media-frame.media-frame.media-frame .ant-btn.ant-btn.media-frame-full { color: #fff; background: rgba(0, 0, 0, 0.64); border-color: transparent; box-shadow: none; transform: none; }
+.media-frame.media-frame.media-frame .ant-btn.ant-btn.media-frame-full:hover { color: #fff; background: rgba(0, 0, 0, 0.8); }
+.media-frame.is-full { width: 100vw; height: 100vh; aspect-ratio: auto !important; border-radius: 0; }
+.media-player > .media-frame-controls { left: 10px; right: 10px; transform: none; max-width: none; border-radius: 14px; padding: 6px 10px; }
+.media-player-seek.ant-slider { flex: 1 1 120px; min-width: 60px; margin: 0 6px; }
+.media-frame.media-frame .media-player-seek.ant-slider .ant-slider-rail { background: rgba(255, 255, 255, 0.3); }
+.media-frame.media-frame .media-player-seek.ant-slider .ant-slider-track { background: #fff; }
+.media-player-time { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; color: #fff; }
+.media-frame.media-frame.media-frame .media-player-big.ant-btn { width: 64px; height: 64px; font-size: 26px; color: #fff; background: rgba(255, 255, 255, 0.18); border-color: transparent; box-shadow: none; }
+
+/* ---- A work surface fills the window (FillCard, SplitView, UX40): its panes scroll, the page does not ---- */
+.fill-card.is-fill { display: flex; flex-direction: column; }
+.fill-card.is-fill > .ant-card-head { flex: none; }
+.fill-card.is-fill > .ant-card-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.fill-card > .ant-card-body:has(> .split-view) { padding: 0; border-radius: inherit; overflow: hidden; }
+.split-view { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: var(--split-side, 300px) minmax(0, 1fr); }
+.fill-card:not(.is-fill) .split-view { min-height: 420px; }
+/* The list is a tinted plate, so the two panes read as two; the row that is open takes the card's own surface. */
+.split-view-side {
+  min-width: 0; min-height: 0; overflow-y: auto; padding: 8px;
+  background: color-mix(in srgb, var(--ant-color-text) 5%, var(--ant-color-bg-container));
+  border-inline-end: 1px solid var(--ds-divider, var(--ant-color-border-secondary));
+}
+.split-view-side .item-list.is-plain > .item-row { padding: 10px; border-top: 0; border-radius: 10px; }
+.split-view-side .item-row.is-selected { background: var(--ant-color-bg-container); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1); }
+.split-view-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.split-view-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 16px; border-bottom: 1px solid var(--ds-divider, var(--ant-color-border-secondary)); }
+.split-view-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.split-view-foot { flex: none; padding: 12px 16px; border-top: 1px solid var(--ds-divider, var(--ant-color-border-secondary)); }
+.split-view-foot .ant-btn { flex: none; white-space: nowrap; }
+
+/* ---- People and pictures (PersonAvatar, Picture, UX41) ---- */
+:root .avatar-initials.person-avatar.is-toned {
+  color: color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 62%, var(--ant-color-text-heading));
+  background: color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 24%, var(--ant-color-bg-container));
+}
+/* On a dark stage the tint is mixed into white, so a face chip reads in every style. */
+:root .media-frame.is-dark .avatar-initials.person-avatar.is-toned {
+  color: color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 70%, #101216);
+  background: color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 28%, #fff);
+}
+.person-avatar.has-photo { overflow: hidden; padding: 0; }
+.person-avatar.has-photo > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.picture { position: relative; display: block; width: 100%; overflow: hidden; background: var(--ant-color-fill-secondary); }
+.picture > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.picture.is-empty {
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 34%, var(--ant-color-bg-container)),
+    color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 12%, var(--ant-color-bg-container)));
+}
+.picture-initials { font-family: var(--ds-font-heading); font-size: 40px; font-weight: 700; line-height: 1; color: color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 62%, var(--ant-color-text-heading)); }
+.ant-card-cover > .picture { border-radius: inherit; }
+
+/* ---- Choose and confirm (SummaryLayout, UX39): the summary stays in view beside the choices ---- */
+@media (min-width: 992px) {
+  .summary-layout-side > * { position: sticky; top: calc(var(--ds-header-h, 60px) + 24px); }
+  .ant-row.summary-layout > .ant-col > .ant-card { height: auto; }
+}
+
+/* ---- The picture of a success moment (SuccessArt, B1), in the brand's colours ---- */
+.success-art { display: block; margin: 0 auto; }
+.success-art-halo { fill: color-mix(in srgb, var(--ant-color-primary) 9%, transparent); }
+.success-art-ring { fill: color-mix(in srgb, var(--ant-color-primary) 18%, transparent); }
+.success-art-disc { fill: var(--ant-color-primary); }
+.success-art-check { fill: none; stroke: var(--ds-on-primary, #fff); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.success-art-dot.is-a { fill: var(--ds-secondary, var(--ant-color-primary)); }
+.success-art-dot.is-b { fill: var(--ds-cat-3, var(--ant-color-warning)); }
+.success-art-dot.is-c { fill: color-mix(in srgb, var(--ant-color-primary) 46%, transparent); }
+
+/* A tab label with a count badge for what is new (B18): the badge sits after the label, clear of it. */
+.tab-with-badge { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---- Tag rows and key facts (UX33, B13): short labels of one kind in one wrapping row; a number that matters ---- */
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.tag-row > .ant-tag { margin-inline-end: 0; }
+.key-fact { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; color: var(--ant-color-text-secondary); white-space: nowrap; }
+.key-fact > .anticon { font-size: 15px; color: var(--ant-color-primary); }
+.key-fact > strong { font-weight: 700; color: var(--ant-color-text-heading); font-variant-numeric: tabular-nums; }
+.picture.is-rounded { border-radius: var(--ds-radius-panel, 12px); }
+
+/* ---- Conversation bubbles (UX40): theirs on the neutral plate, mine on the accent tint, small facts under the text ---- */
+.chat-bubble { align-self: flex-start; max-width: min(560px, 85%); padding: 10px 14px; border-radius: 16px; border-end-start-radius: 6px; background: var(--ds-tag-neutral-bg, var(--ant-color-fill-tertiary)); color: var(--ant-color-text); overflow-wrap: anywhere; }
+.chat-bubble.is-mine { align-self: flex-end; border-end-start-radius: 16px; border-end-end-radius: 6px; background: var(--ant-color-primary-bg); }
+.chat-meta { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 12px; color: var(--ant-color-text-secondary); }
+.chat-bubble:not(.is-mine) > .chat-meta { justify-content: space-between; }
+.chat-meta-icon { display: inline-flex; border-radius: 4px; }
+.chat-meta-icon:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 2px; }
+.chat-meta-action.ant-btn { height: auto; padding: 0; font-size: 12px; }
+
+/* A tag that explains itself on hover or focus (StatusTag hint, B7). */
+.ant-tag.has-hint { cursor: help; }
+.ant-tag.has-hint:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 2px; }
+
+/* ---- Phone: popups and controls fit the screen (references/ux-layout.md UX16, UX17) ---- */
+/* The open phone nav dims the page behind it; a tap on the dimmed page closes it. */
+.nav-scrim { position: fixed; inset: var(--ds-header-h, 60px) 0 0 0; z-index: 19; background: var(--ant-color-bg-mask); }
+/* Bottom sheets (ResponsiveMenu, ResponsivePopover): rounded top, never taller than most of the screen. */
+.ds-sheet .ant-drawer-section, .ds-sheet .ant-drawer-content { border-radius: 16px 16px 0 0; }
+.ds-sheet .ant-drawer-body { padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); max-height: 72vh; overflow-y: auto; }
+.ds-sheet .ant-menu { border-inline-end: 0 !important; background: transparent; }
+@media (max-width: 640px) {
+  /* A date range picker shows one month (with both arrows) instead of two side by side running off the screen. */
+  .ant-picker-dropdown-range .ant-picker-panels > :not(:first-child) { display: none; }
+  .ant-picker-dropdown-range .ant-picker-panels > :first-child .ant-picker-header button { visibility: visible !important; }
+  .ant-picker-dropdown, .ant-popover, .ant-dropdown { max-width: calc(100vw - 16px); }
+  /* Side drawers (filters, details, forms) take the full width of the phone. */
+  .ant-drawer-right > .ant-drawer-content-wrapper, .ant-drawer-left > .ant-drawer-content-wrapper { width: 100vw !important; max-width: 100vw; }
+  /* A long card title wraps instead of running out of the card. */
+  .ant-card-head-title { white-space: normal !important; overflow-wrap: anywhere; }
+  /* A long button label wraps on a phone instead of pushing past the screen edge. */
+  .ant-btn:not(.ant-btn-icon-only):not(.ant-btn-circle) { max-width: 100%; height: auto; min-height: var(--ant-control-height); white-space: normal; text-align: center; }
+  .ant-btn:not(.ant-btn-icon-only) > span { white-space: normal; overflow-wrap: anywhere; }
+  /* The filter bar on a phone: the search on its own line at full width, then Filter, Clear and the list tools. */
+  .filter-bar .filter-bar-search { width: 100% !important; flex: 1 1 100% !important; }
+  .filter-bar-extra { margin-inline-start: 0; }
+  /* A list toolbar's search takes the full width; the Filter button sits under it (UX17). */
+  .ant-card-extra .ant-input-affix-wrapper, .ant-card-extra .ant-input-search { width: 100% !important; flex: 1 1 100%; }
+  /* ... and the Filter button next to it keeps its label on one line: the search gives way. */
+  .ant-card-extra .ant-btn { flex: none; }
+  /* A tab row that does not fit scrolls sideways; it is never cut off. */
+  .ant-segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .ant-segmented::-webkit-scrollbar { display: none; }
+  .ant-tabs-nav { max-width: 100%; }
+  /* Dialogs: the title stays clear of the close button; footer buttons wrap instead of overflowing. */
+  .ant-modal-title { padding-inline-end: 32px; overflow-wrap: anywhere; }
+  .ant-modal-footer, .ant-modal-confirm-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .ant-modal-footer > .ant-btn, .ant-modal-confirm-btns > .ant-btn { margin-inline-start: 0 !important; }
+  /* Action bar of a work page (class="action-bar"): full-width buttons, the primary last, nearest the thumb. */
+  .action-bar { flex-direction: column !important; align-items: stretch !important; width: 100%; }
+  .action-bar > *, .action-bar .ant-btn, .action-bar .ant-dropdown-trigger { width: 100%; }
+  /* A side panel's footer row (UX26): "More" keeps its icon width, the shown actions share the rest. */
+  .drawer-actions .drawer-actions-spacer { display: none; }
+  .drawer-actions > .ant-btn:not(.drawer-actions-more), .drawer-actions > .drawer-action-disabled { flex: 1 1 0; min-width: 0; }
+  .drawer-action-disabled > .ant-btn { width: 100%; }
+  /* Round 4 patterns on a phone: option cards and steps stack, slot days stack, the split view shows the list first. */
+  .choice-group { grid-template-columns: minmax(0, 1fr); }
+  .slot-grid.is-rows > .slot-day { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .slot-day-name { line-height: 1.4; }
+  .split-view { grid-template-columns: minmax(0, 1fr); }
+  .split-view-side { max-height: 38vh; border-inline-end: 0; border-bottom: 1px solid var(--ant-color-border-secondary); }
+  .item-row { flex-wrap: wrap; }
+  .item-row-body { flex: 1 1 0; }
+  .item-row-action { flex: 1 1 100%; justify-content: flex-end; }
+  .page-head-action { flex: 1 1 100%; }
+  .period-nav-label { min-width: 0; flex: 1 1 auto; }
+  .table-card.has-note:has(.ant-table-pagination) .table-card-note, .table-card.has-note .table-card-note { max-width: none; margin-top: 12px; margin-bottom: 0; pointer-events: auto; }
+  /* An entity card's footer controls stack full width the same way (UX20); its note keeps the line above them. */
+  .entity-card-actions { flex: 1 1 100%; flex-direction: column; align-items: stretch; }
+  .entity-card-actions > *, .entity-card-actions > .ant-btn { width: 100%; }
+}
+
+/* ---- Reduced motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  .ant-card, .rail-dot, .choice-card, .media-frame-controls { transition: none; }
+  .ant-card.ant-card-hoverable:hover { transform: none; }
+}
