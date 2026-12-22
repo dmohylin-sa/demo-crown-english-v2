@@ -8,7 +8,7 @@ import {
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useDesign } from './design/base/components/DesignProvider';
 import DetailDrawer from './design/base/components/DetailDrawer';
-import HeaderAction from './design/base/components/HeaderAction';
+import HeaderAction, { HeaderTask } from './design/base/components/HeaderAction';
 import ItemList from './design/base/components/ItemList';
 import UserMenu from './design/base/components/UserMenu';
 import { fmtDateTime, type Notice, type Role } from './data';
@@ -47,6 +47,9 @@ const NAV: Record<Role, NavItem[]> = {
     { key: '/admin/commission', label: 'Commission', icon: <PercentageOutlined /> },
   ],
 };
+
+/** Pages without a sidebar item of their own: after a reload or from a shared link, their usual parent is selected (B15). */
+const PARENT_OF: Record<string, string> = { '/parent/packages': '/parent/payments', '/parent/checkout': '/parent/payments', '/teacher/report': '/teacher/completed' };
 
 const roleOfPath = (p: string): Role | null => (['parent', 'student', 'teacher', 'admin'] as Role[]).find((r) => p === `/${r}` || p.startsWith(`/${r}/`)) ?? null;
 
@@ -98,17 +101,33 @@ export default function Shell() {
   }, [navOpen]);
 
   const items = NAV[role];
-  // While a detail page is open, the sidebar keeps the page the person came from (B15).
+  // While a detail page is open, the sidebar keeps the page the person came from (B15); a page with its own item selects that item.
   const origin = (location.state as { from?: From } | null)?.from;
-  const section = items.filter((i) => pathname === i.key || pathname.startsWith(`${i.key}/`)).sort((a, b) => b.key.length - a.key.length)[0]?.key;
-  const selected = origin && items.some((i) => i.key === origin.nav) ? origin.nav : section;
+  const parentPage = Object.entries(PARENT_OF).find(([path]) => pathname === path || pathname.startsWith(`${path}/`))?.[1];
+  const section = parentPage ?? items.filter((i) => pathname === i.key || pathname.startsWith(`${i.key}/`)).sort((a, b) => b.key.length - a.key.length)[0]?.key;
+  const ownItem = items.some((i) => i.key === pathname);
+  const selected = !ownItem && origin && items.some((i) => i.key === origin.nav) ? origin.nav : section;
+
+  // The tab title follows the selected page (B2).
+  const pageName = items.find((i) => i.key === selected)?.label;
+  const product = brand.name ?? 'Crown English';
+  useEffect(() => {
+    document.title = pageName ? `${pageName} - ${product}` : product;
+    return () => { document.title = product; };
+  }, [pageName, product]);
 
   const logo = (
     <span className="brand">
       <span className="brand-mark">{brand.mark}</span>
-      <span className="brand-name">{brand.name ?? 'Crown English'}</span>
+      <span className="brand-name">{product}</span>
     </span>
   );
+
+  // The parent's main task, within reach on every page (UX27). It opens the list of teachers, where a booking starts.
+  const bookLesson = () => {
+    if (pathname === '/parent/teachers') message.info('Choose a teacher on this page to see free times and book.');
+    else navigate('/parent/teachers');
+  };
 
   const signOut = () => {
     setAcct(false);
@@ -138,12 +157,14 @@ export default function Shell() {
             </>
           ) : null}
           <span className="spacer" />
+          {role === 'parent' ? (
+            <div className="header-tasks"><HeaderTask primary label="Book a lesson" icon={<CalendarOutlined />} onClick={bookLesson} /></div>
+          ) : null}
           <div className="header-tools">
             {role === 'teacher' ? <HeaderAction label="Bookings and changes" icon={<BellOutlined />} count={counts.notices} onClick={() => setNotices(true)} phone="keep" /> : null}
             <UserMenu
               name={me.name}
               role={me.sub}
-              email={me.email || undefined}
               open={acct}
               onOpenChange={setAcct}
               items={[

@@ -182,7 +182,7 @@ export default function ClassroomPage() {
         <span className="brand-mark">{brand.mark}</span>
         <div className="room-head">
           <div className="room-title">{deck.title}</div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{isTeacher ? `${LEVEL_LABEL[deck.level]} - ` : ''}Unit {deck.unit} - {clock}</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>{isTeacher ? `${LEVEL_LABEL[deck.level]} - ` : ''}Unit {deck.unit} - {clock}</Typography.Text>
         </div>
         <Tooltip title="The recording runs while both people are in the room. Crown English keeps it for 30 days.">
           <span className="rec" tabIndex={0}><span className="rec-dot" />{phone ? 'Rec' : 'Recording'}</span>

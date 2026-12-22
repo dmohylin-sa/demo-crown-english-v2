@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Alert, App as AntApp, Button, Card, Checkbox, Col, Descriptions, Flex, Input, InputNumber, Modal, Result, Row, Segmented, Select,
+  Alert, App as AntApp, Button, Card, Checkbox, Col, Flex, Input, InputNumber, Modal, Result, Row, Segmented, Select,
   Space, Table, Tag, Tooltip, Typography,
 } from 'antd';
 import {
@@ -13,8 +13,9 @@ import { useDesign } from '../design/base/components/DesignProvider';
 import ChoiceGroup from '../design/base/components/ChoiceGroup';
 import ClampText from '../design/base/components/ClampText';
 import EntityCard from '../design/base/components/EntityCard';
+import FactList from '../design/base/components/FactList';
 import FilterBar from '../design/base/components/FilterBar';
-import ItemList from '../design/base/components/ItemList';
+import ItemList, { type ListItem } from '../design/base/components/ItemList';
 import MetricCard from '../design/base/components/MetricCard';
 import PageHead from '../design/base/components/PageHead';
 import PersonAvatar, { Picture } from '../design/base/components/PersonAvatar';
@@ -28,9 +29,9 @@ import {
   LESSON_MINUTES, LEVELS, LEVEL_LABEL, PACKAGES, PARENT, PLANS, TZ, firstName, fmtDate, fmtDateTime, fmtTime, gbp, until,
   type Child, type Lesson, type Level, type Txn,
 } from '../data';
-import { uid, useStore } from '../store';
+import { newMessageIn, threadsOf, uid, useStore } from '../store';
 import {
-  AGE_STATUS, EmptyList, Field, PhoneRows, PublicFrame, RecordingPlayer, SlotPicker, TXN_STATUS, VERIFIED, selectFilter,
+  AGE_STATUS, Attention, EmptyList, Field, PhoneRows, PublicFrame, RecordingPlayer, SlotPicker, TXN_STATUS, VERIFIED, selectFilter,
   useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery, type From,
 } from '../ui';
 
@@ -52,11 +53,13 @@ function ChildDialog({ open, edit, onClose }: { open: boolean; edit?: Child; onC
   }, [open, edit]);
 
   const ageOk = age !== null && age >= 4 && age <= 18;
+  const check = (): { name?: string; age?: string } => ({
+    ...(name.trim() ? {} : { name: 'Enter the name of the child.' }),
+    ...(ageOk ? {} : { age: 'Enter an age from 4 to 18.' }),
+  });
+  const leave = (key: 'name' | 'age') => setErrs((e) => ({ ...e, [key]: check()[key] }));
   const next = () => {
-    const problems = {
-      ...(name.trim() ? {} : { name: 'Enter the name of the child.' }),
-      ...(ageOk ? {} : { age: 'Enter an age from 4 to 18.' }),
-    };
+    const problems = check();
     if (Object.keys(problems).length) { setErrs(problems); return; }
     if (edit) {
       set((st) => ({ ...st, children: st.children.map((c) => (c.id === edit.id ? { ...c, name: name.trim(), age: age!, level } : c)) }));
@@ -75,7 +78,7 @@ function ChildDialog({ open, edit, onClose }: { open: boolean; edit?: Child; onC
 
   if (consent) {
     return (
-      <Modal title={`Consent for ${name.trim()}`} open={open} onCancel={onClose} okText="Give consent and create profile" okButtonProps={{ disabled: !agree }} onOk={save} cancelText="Cancel">
+      <Modal title={`Consent for ${name.trim()}`} open={open} onCancel={onClose} okText="Create profile" okButtonProps={{ disabled: !agree }} onOk={save} cancelText="Cancel">
         <Flex vertical gap={16}>
           <Typography.Text>Crown English collects this data about your child:</Typography.Text>
           <ItemList variant="cards" items={[
@@ -86,7 +89,7 @@ function ChildDialog({ open, edit, onClose }: { open: boolean; edit?: Child; onC
           <Checkbox checked={agree} onChange={(e) => setAgree(e.target.checked)}>
             I am the parent or legal guardian. I approve the lesson recordings and the contact between my child and Crown English teachers.
           </Checkbox>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>We save your consent with the time, your parent ID and your IP address. The record cannot be changed.</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>We save your consent with the time, your parent ID and your IP address. The record cannot be changed.</Typography.Text>
         </Flex>
       </Modal>
     );
@@ -95,12 +98,12 @@ function ChildDialog({ open, edit, onClose }: { open: boolean; edit?: Child; onC
     <Modal title={edit ? `Edit ${edit.name}` : 'Add a child'} open={open} onCancel={onClose} okText={edit ? 'Save profile' : 'Continue to consent'} onOk={next}>
       <Flex vertical gap={16}>
         <Field label="First name" required hint="The teacher uses this name in lessons." htmlFor="ch-name" error={errs.name}>
-          <Input id="ch-name" value={name} onChange={(e) => { setName(e.target.value); setErrs({}); }} />
+          <Input id="ch-name" placeholder="e.g. Mateo" value={name} onChange={(e) => { setName(e.target.value); setErrs((x) => ({ ...x, name: undefined })); }} onBlur={() => leave('name')} />
         </Field>
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12}>
-            <Field label="Age" required hint="From 4 to 18 years." error={errs.age}>
-              <InputNumber style={{ width: '100%' }} value={age} onChange={(v) => { setAge(v); setErrs({}); }} min={4} max={18} precision={0} />
+            <Field label="Age" required hint="From 4 to 18 years." htmlFor="ch-age" error={errs.age}>
+              <InputNumber id="ch-age" style={{ width: '100%' }} placeholder="e.g. 7" value={age} onChange={(v) => { setAge(v); setErrs((x) => ({ ...x, age: undefined })); }} onBlur={() => leave('age')} min={4} max={18} precision={0} />
             </Field>
           </Col>
           <Col xs={24} sm={12}>
@@ -142,11 +145,12 @@ function RescheduleDialog({ lesson, onClose }: { lesson: Lesson | null; onClose:
 
   return (
     <Modal title={lesson ? `Move the lesson of ${firstName(lesson.student)}` : ''} open={!!lesson} onCancel={onClose} width={720}
-      okText={slot === null ? 'Move lesson' : `Move to ${fmtDateTime(slot)}`} okButtonProps={{ disabled: slot === null }} onOk={move} cancelText="Keep the time">
+      okText="Move lesson" okButtonProps={{ disabled: slot === null }} onOk={move} cancelText="Keep the time">
       {lesson && teacher ? (
         <Flex vertical gap={16}>
           <Typography.Text>Now: <strong>{fmtDateTime(lesson.start)}</strong> with {teacher.name}. The system checks the calendar of the teacher and answers at once.</Typography.Text>
           <SlotPicker teacher={teacher} taken={taken} value={slot} onChange={setSlot} />
+          <Typography.Text>{slot === null ? 'Choose a new time to move the lesson.' : <>New time: <strong>{fmtDateTime(slot)}</strong></>}</Typography.Text>
         </Flex>
       ) : null}
     </Modal>
@@ -154,7 +158,7 @@ function RescheduleDialog({ lesson, onClose }: { lesson: Lesson | null; onClose:
 }
 
 export function ParentDashboard() {
-  const { s, me } = useStore();
+  const { s, set, me } = useStore();
   const { gap } = useDesign();
   const navigate = useNavigate();
   const open = useOpen('Dashboard', '/parent');
@@ -169,11 +173,40 @@ export function ParentDashboard() {
 
   const upcoming = s.lessons.filter((l) => l.childId && l.status === 'booked').sort((a, b) => a.start - b.start);
   const next = upcoming[0];
+  const nameOf = (teacherId?: string) => s.teachers.find((t) => t.id === teacherId)?.name ?? 'your teacher';
+
+  // What needs the parent now, each item one click from acting (B11, B12).
+  const attention: ListItem[] = [];
+  if (next && next.start - now < HOUR) {
+    const kid = firstName(next.student);
+    attention.push({
+      key: 'next', icon: <VideoCameraOutlined />, tone: 'primary', title: `${kid} ${until(next.start, now).toLowerCase()}`,
+      meta: `At ${fmtTime(next.start)} with ${nameOf(next.teacherId)}`,
+      action: <Button onClick={() => { set((st) => ({ ...st, childId: next.childId ?? st.childId, role: 'student' })); navigate('/student'); }}>Join as {kid}</Button>,
+    });
+  }
+  if (s.pending) attention.push({
+    key: 'pending', icon: <CalendarOutlined />, tone: 'warning', title: `Finish your booking with ${nameOf(s.pending.teacherId)}`,
+    meta: `${fmtDateTime(s.pending.start)}. We book this time when the payment succeeds.`,
+    action: <Button onClick={() => open('/parent/packages')}>Continue booking</Button>,
+  });
+  if (s.credits <= 1 && !s.pending) attention.push({
+    key: 'credits', icon: <WalletOutlined />, tone: 'warning', title: s.credits === 1 ? '1 lesson credit left' : 'No lesson credits left',
+    meta: 'Buy more to keep booking.',
+    action: <Button onClick={() => open('/parent/packages')}>Buy lessons</Button>,
+  });
+  for (const t of threadsOf(s, 'parent')) {
+    const m = newMessageIn(s, t, 'parent');
+    if (m) attention.push({
+      key: t.id, icon: <MessageOutlined />, tone: 'primary', title: `New message from ${nameOf(t.teacherId)}`, meta: <ClampText lines={2}>{m.text}</ClampText>,
+      action: <Button onClick={() => navigate(`/parent/messages?t=${t.id}`)}>Reply</Button>,
+    });
+  }
 
   return (
     <Flex vertical gap={24}>
-      <PageHead title={`Welcome, ${firstName(me.name)}`} sub="Your next lessons, your lesson credits and your family."
-        action={<Button type="primary" icon={<CalendarOutlined />} onClick={() => navigate('/parent/teachers')}>Book a lesson</Button>} />
+      <PageHead title={`Welcome, ${firstName(me.name)}`} sub="What needs you now, your next lessons and your family." />
+      <Attention items={attention} />
       <Row gutter={[gap, gap]}>
         <Col xs={24} sm={12} lg={8}><MetricCard label="Next lesson" value={next ? fmtTime(next.start) : '-'} sub={next ? `${firstName(next.student)}, ${fmtDate(next.start)} - ${until(next.start, now)}` : 'No lesson booked'} tone="primary" icon={<ClockCircleOutlined />} /></Col>
         <Col xs={24} sm={12} lg={8}><MetricCard label="Lesson credits left" value={s.credits} sub={`1 credit is 1 lesson of ${LESSON_MINUTES} minutes`} icon={<WalletOutlined />} /></Col>
@@ -181,6 +214,7 @@ export function ParentDashboard() {
       </Row>
       <Card title={<IconTitle icon={<CalendarOutlined />}>Upcoming lessons</IconTitle>} extra={<span className="section-desc">You can move a lesson up to 12 hours before it starts</span>}>
         <ItemList
+          variant="cards"
           label="Upcoming lessons"
           empty={<>No lessons booked yet. <Button type="link" style={{ paddingInline: 4 }} onClick={() => navigate('/parent/teachers')}>Find a teacher</Button></>}
           items={upcoming.map((l) => {
@@ -190,7 +224,7 @@ export function ParentDashboard() {
               key: l.id,
               lead: <PersonAvatar name={l.student} />,
               title: `${firstName(l.student)} with ${teacher?.name ?? 'a teacher'}`,
-              meta: `${fmtDateTime(l.start)}, ${LESSON_MINUTES} minutes`,
+              meta: `${fmtDateTime(l.start)}, ${LESSON_MINUTES} minutes${late ? '. Too late to move.' : ''}`,
               extra: <span className="key-fact"><ClockCircleOutlined /> {until(l.start, now)}</span>,
               action: late ? (
                 <Tooltip title="This lesson starts in less than 12 hours, so its time is fixed. The lesson credit is used if the child does not attend.">
@@ -216,12 +250,9 @@ export function ParentDashboard() {
                 title={<Space><PersonAvatar name={c.name} size={32} /><ClampText strong>{c.name}</ClampText></Space>}
                 extra={<StatusTag status={c.age < 13 ? 'under13' : 'over13'} map={AGE_STATUS} />}
                 note={`Consent given ${fmtDate(c.consentAt)}`}
-                footer={<><Button onClick={() => setChildDlg({ open: true, edit: c })}>Edit</Button><Button onClick={() => open('/parent/teachers')}>Book a lesson</Button></>}
+                footer={<><Button onClick={() => setChildDlg({ open: true, edit: c })}>Edit profile</Button><Button onClick={() => { set((st) => ({ ...st, childId: c.id })); open('/parent/teachers'); }}>Book for {c.name}</Button></>}
               >
-                <Descriptions column={1} size="small" items={[
-                  { key: 'age', label: 'Age', children: `${c.age} years` },
-                  { key: 'level', label: 'English level', children: LEVEL_LABEL[c.level] },
-                ]} />
+                <FactList items={[{ label: 'Age', value: `${c.age} years` }, { label: 'English level', value: LEVEL_LABEL[c.level] }]} />
               </EntityCard>
             </Col>
           ))}
@@ -253,19 +284,12 @@ export function TeacherDirectory() {
             <h2 className="section-title">Your teachers</h2>
             <p className="section-desc">The teachers your children have lessons with.</p>
           </div>
-          <Row gutter={[gap, gap]}>
-            {mine.map(({ t, lessons }) => (
-              <Col xs={24} md={12} xl={8} key={t.id}>
-                <Card hoverable role="button" tabIndex={0} onClick={() => open(`/parent/teachers/${t.id}`)} onKeyDown={(e) => { if (e.key === 'Enter') open(`/parent/teachers/${t.id}`); }}>
-                  <ItemList items={[{
-                    key: t.id, lead: <PersonAvatar name={t.name} src={t.photo} size={44} />, title: t.name,
-                    meta: `${lessons.length} ${lessons.length === 1 ? 'lesson' : 'lessons'} booked`,
-                    extra: <span className="key-fact"><CalendarOutlined /> Next: {fmtDate(lessons[0].start)}</span>,
-                  }]} />
-                </Card>
-              </Col>
-            ))}
-          </Row>
+          <ItemList variant="cards" columns={3} label="Your teachers" items={mine.map(({ t, lessons }) => ({
+            key: t.id, lead: <PersonAvatar name={t.name} src={t.photo} size={44} />, title: t.name,
+            meta: `${lessons.length} ${lessons.length === 1 ? 'lesson' : 'lessons'} booked`,
+            extra: <span className="key-fact"><CalendarOutlined /> Next: {fmtDate(lessons[0].start)}</span>,
+            onClick: () => open(`/parent/teachers/${t.id}`),
+          }))} />
         </Flex>
       ) : null}
       <Flex vertical gap={gap}>
@@ -359,13 +383,13 @@ export function TeacherProfile() {
           <Card title="Your booking">
             <Flex vertical gap={16}>
               {pick !== null ? (
-                <Descriptions column={1} size="small" items={[
-                  { key: 'who', label: 'Teacher', children: teacher.name },
-                  { key: 'day', label: 'Date', children: fmtDate(pick) },
-                  { key: 'time', label: 'Time', children: `${fmtTime(pick)}, ${LESSON_MINUTES} minutes` },
+                <FactList items={[
+                  { label: 'Teacher', value: teacher.name },
+                  { label: 'Date', value: fmtDate(pick) },
+                  { label: 'Time', value: `${fmtTime(pick)}, ${LESSON_MINUTES} minutes` },
                 ]} />
-              ) : <Typography.Text type="secondary">Choose a free time on the left. It appears here before you confirm.</Typography.Text>}
-              <Field label="Child" required hint="The lesson follows the level and the progress of this child.">
+              ) : <Typography.Text type="secondary">Choose a free time. It appears here before you confirm.</Typography.Text>}
+              <Field label="Child" required hint="The lesson matches their level.">
                 <Select style={{ width: '100%' }} value={child.id} onChange={(v) => set((st) => ({ ...st, childId: v }))} options={s.children.map((c) => ({ value: c.id, label: `${c.name}, ${c.age} - ${LEVEL_LABEL[c.level]}` }))} />
               </Field>
               <Typography.Text type="secondary">
@@ -374,7 +398,6 @@ export function TeacherProfile() {
                   : <>You have <strong>no lesson credit</strong>. Next you choose a package and pay. We book this time when the payment succeeds.</>}
               </Typography.Text>
               <Button type="primary" block disabled={pick === null} icon={hasCredit ? undefined : <CreditCardOutlined />} onClick={confirm}>{hasCredit ? 'Confirm booking' : 'Continue to packages'}</Button>
-              {pick === null ? <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>The button turns on when a time is chosen.</Typography.Text> : null}
             </Flex>
           </Card>
         }
@@ -406,7 +429,7 @@ export function TeacherProfile() {
 export function Packages() {
   const { s, set } = useStore();
   const navigate = useNavigate();
-  const from = useFrom({ path: '/parent', label: 'Dashboard', nav: '/parent' });
+  const from = useFrom({ path: '/parent/payments', label: 'Payments', nav: '/parent/payments' });
   const [plan, setPlan] = useState<number>();
   const [size, setSize] = useState<number>();
   const [step, setStep] = useState(0);
@@ -472,7 +495,7 @@ export function Checkout() {
   const [params] = useSearchParams();
   const from = useFrom({ path: '/parent/packages', label: 'Choose your lessons', nav: '/parent/payments' });
   // Where the purchase started (the dashboard, the payments page, a teacher's profile): the result screens return there.
-  const root = (location.state as { root?: From } | null)?.root ?? { path: '/parent', label: 'Dashboard', nav: '/parent' };
+  const root = (location.state as { root?: From } | null)?.root ?? { path: '/parent/payments', label: 'Payments', nav: '/parent/payments' };
   const pack = PACKAGES.find((p) => String(p.size) === params.get('size')) ?? PACKAGES[2];
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState<'form' | 'paid' | 'failed' | 'cancelled'>('form');
@@ -535,16 +558,16 @@ export function Checkout() {
         summary={
           <Card title={<IconTitle icon={<FileTextOutlined />}>Order summary</IconTitle>}>
             <Zone>
-              <Descriptions column={1} size="small" items={[
-                { key: 'pack', label: 'Package', children: pack.label },
-                { key: 'plan', label: 'Plan', children: `${s.plan} ${s.plan === 1 ? 'lesson' : 'lessons'} a week` },
+              <FactList items={[
+                { label: 'Package', value: pack.label },
+                { label: 'Plan', value: `${s.plan} ${s.plan === 1 ? 'lesson' : 'lessons'} a week` },
               ]} />
             </Zone>
             <Zone>
-              <Descriptions column={1} size="small" items={[
-                { key: 'net', label: 'Price before VAT', children: gbp(pack.price - vat) },
-                { key: 'vat', label: 'VAT 20%', children: gbp(vat) },
-                { key: 'total', label: <strong>Total</strong>, children: <strong>{gbp(pack.price)}</strong> },
+              <FactList items={[
+                { label: 'Price before VAT', value: gbp(pack.price - vat) },
+                { label: 'VAT 20%', value: gbp(vat) },
+                { label: <strong>Total</strong>, value: <strong>{gbp(pack.price)}</strong> },
               ]} />
             </Zone>
             <Flex vertical gap={8} style={{ marginTop: 20 }}>
@@ -556,20 +579,20 @@ export function Checkout() {
       >
         <Card title={<IconTitle icon={<CreditCardOutlined />}>Card payment</IconTitle>}>
           <Row gutter={[16, 16]}>
-            <Col xs={24} md={12}>
-              <Field label="Card number" required hint="The long number on the front of the card." htmlFor="card-no"
+            <Col xs={24} md={8}>
+              <Field label="Card number" required hint="On the front of the card." htmlFor="card-no"
                 error={state === 'failed' ? 'Your bank declined this card. We did not charge you. Check the details or use another card, then pay again.' : undefined}>
-                <Input id="card-no" defaultValue="4242 4242 4242 4242" inputMode="numeric" autoComplete="cc-number" onChange={() => state === 'failed' && setState('form')} />
+                <Input id="card-no" placeholder="1234 5678 9012 3456" defaultValue="4242 4242 4242 4242" inputMode="numeric" autoComplete="cc-number" onChange={() => state === 'failed' && setState('form')} />
               </Field>
             </Col>
-            <Col xs={12} md={6}>
+            <Col xs={12} md={8}>
               <Field label="Expiry" required hint="Month and year." htmlFor="card-exp">
-                <Input id="card-exp" defaultValue="12 / 29" autoComplete="cc-exp" />
+                <Input id="card-exp" placeholder="MM / YY" defaultValue="12 / 29" autoComplete="cc-exp" />
               </Field>
             </Col>
-            <Col xs={12} md={6}>
+            <Col xs={12} md={8}>
               <Field label="CVC" required hint="3 digits on the back." htmlFor="card-cvc">
-                <Input id="card-cvc" defaultValue="123" inputMode="numeric" autoComplete="cc-csc" />
+                <Input id="card-cvc" placeholder="123" defaultValue="123" inputMode="numeric" autoComplete="cc-csc" />
               </Field>
             </Col>
           </Row>
@@ -598,7 +621,7 @@ export function Payments() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Payments" sub="Your lesson credits, every transaction, and the receipt and VAT invoice of each payment."
-        action={<Button type="primary" icon={<CreditCardOutlined />} onClick={() => open('/parent/packages')}>Buy lessons</Button>} />
+        action={<Button icon={<CreditCardOutlined />} onClick={() => open('/parent/packages')}>Buy lessons</Button>} />
       <Row gutter={[gap, gap]}>
         <Col xs={24} sm={12} lg={8}><MetricCard label="Lesson credits left" value={s.credits} sub="Purchased lessons minus used lessons" tone="primary" icon={<WalletOutlined />} /></Col>
         <Col xs={24} sm={12} lg={8}><MetricCard label="Lessons purchased" value={bought} sub="From all paid transactions" icon={<CreditCardOutlined />} /></Col>
@@ -665,24 +688,24 @@ export function Payments() {
           <>
             <Segmented<'Receipt' | 'VAT invoice'> block value={doc.kind} onChange={(kind) => setDoc({ t: doc.t, kind })} options={['Receipt', 'VAT invoice']} style={{ marginBottom: 16 }} />
             <Zone title="Details" icon={<FileTextOutlined />}>
-              <Descriptions column={1} size="small" items={[
-                { key: 'id', label: 'Transaction ID', children: doc.t.id },
-                { key: 'at', label: 'Date', children: fmtDateTime(doc.t.at) },
-                { key: 'pack', label: 'Lesson package', children: doc.t.desc },
+              <FactList items={[
+                { label: 'Transaction ID', value: doc.t.id },
+                { label: 'Date', value: fmtDateTime(doc.t.at) },
+                { label: 'Lesson package', value: doc.t.desc },
                 ...(doc.kind === 'VAT invoice' ? [
-                  { key: 'seller', label: 'Seller', children: 'Crown English Ltd, 12 Example Street, London' },
-                  { key: 'vatno', label: 'VAT number', children: 'GB 000 0000 00' },
-                  { key: 'to', label: 'Billed to', children: `${PARENT.name}, Calle Ejemplo 5, Madrid` },
+                  { label: 'Seller', value: 'Crown English Ltd, 12 Example Street, London' },
+                  { label: 'VAT number', value: 'GB 000 0000 00' },
+                  { label: 'Billed to', value: `${PARENT.name}, Calle Ejemplo 5, Madrid` },
                 ] : []),
               ]} />
             </Zone>
             <Zone title="Amounts" icon={<WalletOutlined />}>
-              <Descriptions column={1} size="small" items={[
+              <FactList items={[
                 ...(doc.kind === 'VAT invoice' ? [
-                  { key: 'net', label: 'Net amount', children: gbp(doc.t.amount / 1.2) },
-                  { key: 'vat', label: 'VAT 20%', children: gbp(doc.t.amount - doc.t.amount / 1.2) },
+                  { label: 'Net amount', value: gbp(doc.t.amount / 1.2) },
+                  { label: 'VAT 20%', value: gbp(doc.t.amount - doc.t.amount / 1.2) },
                 ] : []),
-                { key: 'paid', label: <strong>Amount paid</strong>, children: <strong>{gbp(doc.t.amount)}</strong> },
+                { label: <strong>Amount paid</strong>, value: <strong>{gbp(doc.t.amount)}</strong> },
               ]} />
             </Zone>
           </>

@@ -12,14 +12,14 @@ import { DemoLoginGate } from './demo-login/DemoLoginGate';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DemoLoginGate>
-      <DesignProvider config={design}>
+    <DesignProvider config={design}>
+      <DemoLoginGate>
         <HashRouter>
           <StoreProvider>
             <App />
           </StoreProvider>
         </HashRouter>
-      </DesignProvider>
-    </DemoLoginGate>
+      </DemoLoginGate>
+    </DesignProvider>
   </StrictMode>,
 );

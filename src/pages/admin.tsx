@@ -1,18 +1,20 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
-  Alert, App as AntApp, Button, Card, Col, Descriptions, Flex, Input, InputNumber, Modal, Progress, Result, Row, Select, Space, Table,
-  Tag, Tooltip, Typography,
+  Alert, App as AntApp, Button, Card, Col, Flex, Input, InputNumber, Modal, Result, Row, Select, Space, Table, Tag, Tooltip, Typography,
+  type TableColumnsType,
 } from 'antd';
 import {
-  AuditOutlined, BookOutlined, CheckCircleFilled, CheckOutlined, DeleteOutlined, DownloadOutlined, ExclamationCircleFilled,
+  BookOutlined, CheckOutlined, DeleteOutlined, DownloadOutlined, ExclamationCircleFilled,
   FileProtectOutlined, FileTextOutlined, HistoryOutlined, LockOutlined, MailOutlined, MessageOutlined, PercentageOutlined,
   SolutionOutlined, TeamOutlined, UnlockOutlined, UploadOutlined, UserOutlined, VideoCameraOutlined, WarningOutlined,
 } from '@ant-design/icons';
 import { useParams } from 'react-router';
 import { useDesign } from '../design/base/components/DesignProvider';
+import ClampText from '../design/base/components/ClampText';
 import DetailDrawer from '../design/base/components/DetailDrawer';
+import FactList from '../design/base/components/FactList';
 import FilterBar from '../design/base/components/FilterBar';
-import ItemList from '../design/base/components/ItemList';
+import ItemList, { type ListItem } from '../design/base/components/ItemList';
 import MediaFrame from '../design/base/components/MediaFrame';
 import MetricCard from '../design/base/components/MetricCard';
 import PageHead from '../design/base/components/PageHead';
@@ -22,12 +24,13 @@ import StatusTag from '../design/base/components/StatusTag';
 import TableCard from '../design/base/components/TableCard';
 import Zone, { IconTitle } from '../design/base/components/Zone';
 import {
-  ADMIN, CATEGORIES, LEVELS, LEVEL_LABEL, emailOf, fmtDate, fmtDateTime, fmtDay, type CommissionChange, type Deck, type Incident,
+  ADMIN, CATEGORIES, DOC_KINDS, LEVELS, LEVEL_LABEL, emailOf, fmtDate, fmtDateTime, fmtDay, missingDocs, type CommissionChange, type Deck, type Incident,
   type IncidentStatus, type Level, type Recording, type Teacher, type TeacherDoc, type TeacherStatus, type UserRow,
 } from '../data';
 import { uid, useMarkSeen, useStore } from '../store';
 import {
-  ALERT_STATUS, EmptyList, Field, INCIDENT_STATUS, KEPT, Person, PhoneRows, RecordingPlayer, USER_STATUS, VETTING_STATUS,
+  ALERT_STATUS, Attention, DOC_ICON, DeckPreview, DocsBar, EmptyList, Field, INCIDENT_STATUS, KEPT, Person, PhoneRows, RecordingPlayer,
+  USER_STATUS, VETTING_STATUS, completenessOf,
   selectFilter, useDateFilter, useFrom, useOpen, usePhone, useQuery,
 } from '../ui';
 
@@ -56,10 +59,14 @@ function MessageDrawer({ msgId, onClose }: { msgId: string | null; onClose: () =
   const alert = s.alerts.find((a) => a.msgId === msgId);
   const teacher = s.teachers.find((t) => t.id === thread?.teacherId)?.name ?? 'Teacher';
   const senderOf = (from: 'parent' | 'teacher') => (from === 'parent' ? thread?.parent ?? 'Parent' : teacher);
+  // A handled alert closes its panel; the message offers the way back (B5).
   const review = () => {
     if (!alert) return;
-    set((st) => ({ ...st, alerts: st.alerts.map((x) => (x.id === alert.id ? { ...x, reviewed: true } : x)) }));
-    message.success(`Alert about ${alert.sender} marked as reviewed`);
+    const apply = (reviewed: boolean) => set((st) => ({ ...st, alerts: st.alerts.map((x) => (x.id === alert.id ? { ...x, reviewed } : x)) }));
+    const key = `alert-${alert.id}`;
+    apply(true);
+    onClose();
+    message.success({ key, duration: 5, content: <>Alert about {alert.sender} marked as reviewed <Button type="link" size="small" onClick={() => { apply(false); message.destroy(key); }}>Undo</Button></> });
   };
   return (
     <DetailDrawer
@@ -90,45 +97,66 @@ function MessageDrawer({ msgId, onClose }: { msgId: string | null; onClose: () =
   );
 }
 
+/** The applications in the queue and on the home page: the same columns in both (UX24). */
+const APPLICATION_COLUMNS: TableColumnsType<Teacher> = [
+  { title: 'Teacher', dataIndex: 'name', width: 300, render: (v: string, t) => <Person name={v} sub={t.headline} photo={t.photo} /> },
+  { title: 'Signed up', dataIndex: 'signedUp', width: 150, responsive: ['md'], defaultSortOrder: 'ascend', sorter: (a, b) => a.signedUp - b.signedUp, render: (v: number) => fmtDate(v) },
+  { title: 'Completeness', key: 'docs', width: 230, responsive: ['md'], sorter: (a, b) => a.docs.length - b.docs.length, render: (_, t) => <DocsBar teacher={t} /> },
+  { title: 'Status', dataIndex: 'status', width: 180, render: (v: string) => <StatusTag status={v} map={VETTING_STATUS} /> },
+];
+const applicationRow = (t: Teacher, onClick: () => void): ListItem => ({
+  key: t.id, lead: <PersonAvatar name={t.name} src={t.photo} size={32} />, title: t.name, meta: `Signed up ${fmtDate(t.signedUp)} - ${completenessOf(t)}`,
+  extra: <StatusTag status={t.status} map={VETTING_STATUS} />, onClick,
+});
+const byWait = (a: Teacher, b: Teacher) => a.signedUp - b.signedUp;
+
 export function AdminHome() {
   const { s } = useStore();
   const { gap } = useDesign();
+  const phone = usePhone();
   const open = useOpen('Home', '/admin');
   const [msgId, setMsgId] = useState<string | null>(null);
-  const pending = s.teachers.filter((t) => t.status === 'pending').length;
+  const queue = s.teachers.filter((t) => t.status === 'pending').sort(byWait);
   const fresh = s.incidents.filter((i) => i.status === 'new');
+  const running = s.incidents.filter((i) => i.status === 'pending' || i.status === 'escalated').length;
   const alerts = s.alerts.filter((a) => !a.reviewed);
-  const stored = s.recordings.filter((r) => !r.deletedAt).length;
+  const ready = queue.find((t) => !missingDocs(t).length);
+
+  // Safeguarding first, then the application that waits longest with every required document (B11).
+  const attention: ListItem[] = [
+    ...fresh.slice(0, 3).map((i) => ({
+      key: i.id, icon: <WarningOutlined />, tone: 'error' as const, title: `${i.category}: ${i.student}`, meta: `High priority, reported ${fmtDateTime(i.at)}`,
+      action: <Button onClick={() => open(`/admin/incidents/${i.id}`)}>Review report</Button>,
+    })),
+    ...alerts.slice(0, 2).map((a) => ({
+      key: a.id, icon: <MessageOutlined />, tone: 'warning' as const, title: `${a.kind} in a chat message`, meta: `From ${a.sender}, ${fmtDateTime(a.at)}`,
+      action: <Button onClick={() => setMsgId(a.msgId)}>Open message</Button>,
+    })),
+    ...(ready ? [{
+      key: ready.id, icon: <SolutionOutlined />, tone: 'primary' as const, title: `${ready.name} waits for a decision`, meta: `${completenessOf(ready)}, signed up ${fmtDate(ready.signedUp)}`,
+      action: <Button onClick={() => open(`/admin/vetting/${ready.id}`)}>Review application</Button>,
+    }] : []),
+  ];
+
   return (
     <Flex vertical gap={24}>
-      <PageHead title="Admin home" sub="What needs your attention now: safeguarding reports, chat alerts and teacher applications." />
+      <PageHead title="Home" sub="What needs you now: safeguarding reports, chat alerts and teacher applications." />
+      <Attention items={attention} />
       <Row gutter={[gap, gap]}>
-        <Col xs={24} sm={12} lg={6}><StatusCount label="New incident reports" value={fresh.length} tone="error" sub="Sent after a lesson" onClick={() => open('/admin/incidents?status=new')} /></Col>
-        <Col xs={24} sm={12} lg={6}><StatusCount label="New chat alerts" value={alerts.length} tone="warning" sub="Found in chat messages" onClick={() => open('/admin/chat-audit?tab=alerts')} /></Col>
-        <Col xs={24} sm={12} lg={6}><StatusCount label="Applications to review" value={pending} tone="processing" sub="Teachers awaiting approval" onClick={() => open('/admin/vetting')} /></Col>
-        <Col xs={24} sm={12} lg={6}><StatusCount label="Recordings stored" value={stored} sub="Each is kept for 30 days" onClick={() => open('/admin/recordings')} /></Col>
+        <Col xs={24} sm={12} lg={6}><StatusCount label="New reports" value={fresh.length} tone="error" sub="Sent after a lesson" onClick={() => open('/admin/incidents?status=new')} /></Col>
+        <Col xs={24} sm={12} lg={6}><StatusCount label="New chat alerts" value={alerts.length} tone="warning" sub="Found in messages" onClick={() => open('/admin/chat-audit?tab=alerts')} /></Col>
+        <Col xs={24} sm={12} lg={6}><StatusCount label="Applications to review" value={queue.length} tone="warning" sub="Awaiting approval" onClick={() => open('/admin/vetting?status=pending')} /></Col>
+        <Col xs={24} sm={12} lg={6}><StatusCount label="Open investigations" value={running} tone="processing" sub="Pending or escalated" onClick={() => open('/admin/incidents')} /></Col>
       </Row>
-      <Row gutter={[gap, gap]}>
-        <Col xs={24} lg={12}>
-          <Card title={<IconTitle icon={<WarningOutlined />}>New incident reports</IconTitle>} extra={<Button type="link" onClick={() => open('/admin/incidents')}>All incidents</Button>}>
-            <ItemList label="New incident reports" empty="No new reports. Teachers send a report after a lesson."
-              items={fresh.map((i) => ({
-                key: i.id, icon: <WarningOutlined />, tone: 'error' as const, title: `${i.category} - ${i.student}`, meta: `Reported by ${i.teacher} on ${fmtDateTime(i.at)}`,
-                extra: <Tag color="error">High priority</Tag>,
-                action: <Button onClick={() => open(`/admin/incidents/${i.id}`)}>Review</Button>,
-              }))} />
-          </Card>
-        </Col>
-        <Col xs={24} lg={12}>
-          <Card title={<IconTitle icon={<AuditOutlined />}>New chat alerts</IconTitle>} extra={<Button type="link" onClick={() => open('/admin/chat-audit?tab=alerts')}>All alerts</Button>}>
-            <ItemList label="New chat alerts" empty="No new alerts. The system checks every chat message as it is sent."
-              items={alerts.map((a) => ({
-                key: a.id, icon: <ExclamationCircleFilled />, tone: 'warning' as const, title: `${a.kind} in a message from ${a.sender}`, meta: `Dashboard chat - ${fmtDateTime(a.at)}`,
-                action: <Button onClick={() => setMsgId(a.msgId)}>Open message</Button>,
-              }))} />
-          </Card>
-        </Col>
-      </Row>
+      <TableCard title={<IconTitle icon={<SolutionOutlined />}>Applications, the longest wait first</IconTitle>} extra={<Button type="link" onClick={() => open('/admin/vetting')}>All applications</Button>}>
+        {(scroll) => (phone ? (
+          <PhoneRows total={count(queue.length, 'application')} empty="No application waits for a review." items={queue.map((t) => applicationRow(t, () => open(`/admin/vetting/${t.id}`)))} />
+        ) : (
+          <Table<Teacher> rowKey="id" scroll={scroll} pagination={pager('application')} dataSource={queue} columns={APPLICATION_COLUMNS}
+            rowClassName={() => 'is-clickable'} onRow={(t) => rowLink(() => open(`/admin/vetting/${t.id}`))}
+            locale={{ emptyText: 'No application waits for a review.' }} />
+        ))}
+      </TableCard>
       <MessageDrawer msgId={msgId} onClose={() => setMsgId(null)} />
     </Flex>
   );
@@ -169,10 +197,7 @@ export function Vetting() {
       >
         {(scroll) => (phone ? (
           <PhoneRows total={count(rows.length, 'application')} empty={<EmptyList what="applications" filtered={rows.length !== all.length} />}
-            items={[...rows].sort((a, b) => a.signedUp - b.signedUp).map((t) => ({
-              key: t.id, lead: <PersonAvatar name={t.name} src={t.photo} size={32} />, title: t.name, meta: `Signed up ${fmtDate(t.signedUp)} - profile ${t.completeness}% complete`,
-              extra: <StatusTag status={t.status} map={VETTING_STATUS} />, onClick: () => open(`/admin/vetting/${t.id}`),
-            }))} />
+            items={[...rows].sort(byWait).map((t) => applicationRow(t, () => open(`/admin/vetting/${t.id}`)))} />
         ) : (
           <Table<Teacher>
             rowKey="id"
@@ -182,12 +207,7 @@ export function Vetting() {
             rowClassName={() => 'is-clickable'}
             onRow={(t) => rowLink(() => open(`/admin/vetting/${t.id}`))}
             locale={{ emptyText: <EmptyList what="applications" filtered={rows.length !== all.length} /> }}
-            columns={[
-              { title: 'Teacher', dataIndex: 'name', width: 300, render: (v: string, t) => <Person name={v} sub={t.headline} photo={t.photo} /> },
-              { title: 'Signed up', dataIndex: 'signedUp', width: 150, responsive: ['md'], defaultSortOrder: 'ascend', sorter: (a, b) => a.signedUp - b.signedUp, render: (v: number) => fmtDate(v) },
-              { title: 'Profile complete', dataIndex: 'completeness', width: 200, responsive: ['md'], sorter: (a, b) => a.completeness - b.completeness, render: (v: number) => <Progress percent={v} size="small" status={v === 100 ? 'success' : 'normal'} /> },
-              { title: 'Status', dataIndex: 'status', width: 180, render: (v: string) => <StatusTag status={v} map={VETTING_STATUS} /> },
-            ]}
+            columns={APPLICATION_COLUMNS}
           />
         ))}
       </TableCard>
@@ -196,11 +216,6 @@ export function Vetting() {
 }
 
 const FEEDBACK = ['Please re-upload a clearer photo ID.', 'Your DBS certificate is older than 3 years. Please upload a new one.', 'Please add a teaching certificate.'];
-const DOC_KINDS: { kind: TeacherDoc['kind']; required: boolean }[] = [
-  { kind: 'DBS certificate', required: true },
-  { kind: 'Photo ID', required: true },
-  { kind: 'Teaching certificate', required: false },
-];
 
 /** A page of the uploaded document on a stage (UX42): a mock of the file, opened on the page and in full screen. */
 function DocPage({ doc, teacher }: { doc: TeacherDoc; teacher: Teacher }) {
@@ -210,12 +225,14 @@ function DocPage({ doc, teacher }: { doc: TeacherDoc; teacher: Teacher }) {
     'Teaching certificate': { head: 'Certificate in Teaching English', rows: [['Awarded to', teacher.name], ['Qualification', teacher.quals[1] ?? teacher.quals[0] ?? 'Teaching certificate'], ['Awarded', fmtDay(teacher.signedUp - 900 * DAY)]] },
   };
   const f = facts[doc.kind];
+  // On a phone the page stands upright, so its text keeps clear of the two labels.
+  const phone = usePhone();
   return (
-    <MediaFrame tone="light" ratio="4 / 3" fullscreen label={`${doc.kind} - ${doc.file}`} badge="Opened through a one-time link">
+    <MediaFrame tone="light" ratio={phone ? '4 / 5' : '4 / 3'} fullscreen label={`${doc.kind} - ${doc.file}`} badge="Opened through a one-time link">
       <div className="doc-page">
         <FileProtectOutlined className="doc-page-mark" />
         <strong className="doc-page-head">{f.head}</strong>
-        <dl>{f.rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        <FactList items={f.rows.map(([label, value]) => ({ label, value }))} />
       </div>
     </MediaFrame>
   );
@@ -250,7 +267,7 @@ export function VettingDetail() {
   };
 
   const current = t.docs.find((d) => d.kind === docKind) ?? t.docs[0];
-  const missing = DOC_KINDS.filter((k) => k.required && !t.docs.some((d) => d.kind === k.kind)).map((k) => k.kind);
+  const missing = missingDocs(t);
   const open = t.status === 'pending' || t.status === 'changes';
   const ask = (template: string) => { setText(template); setDlg('changes'); };
 
@@ -262,7 +279,7 @@ export function VettingDetail() {
           <Flex vertical gap={gap}>
             <Card title={<IconTitle icon={<FileProtectOutlined />}>{current ? current.kind : 'Documents'}</IconTitle>}
               extra={current ? <Button icon={<DownloadOutlined />} onClick={() => message.success(`${current.file} downloaded. The download is written to the access log.`)}>Download</Button> : null}>
-              {current ? <DocPage doc={current} teacher={t} /> : <Typography.Text type="secondary">The teacher uploaded no documents yet. Ask for them with "Request documents".</Typography.Text>}
+              {current ? <DocPage doc={current} teacher={t} /> : <Typography.Text type="secondary">The teacher uploaded no documents yet. Ask for them with "Request changes".</Typography.Text>}
             </Card>
             <Card>
               <Zone title="About the teacher" icon={<UserOutlined />}>
@@ -286,11 +303,12 @@ export function VettingDetail() {
                 </Typography.Text>
                 {t.feedback ? <Alert type="info" showIcon title="Feedback sent to the teacher" description={t.feedback} /> : null}
                 {open ? (
+                  // The same three decisions on every application: the one a rule blocks stays, off, with the reason (B21).
                   <Flex gap={8} wrap>
-                    {missing.length
-                      ? <Button type="primary" onClick={() => ask(`Please upload your ${missing.join(' and your ')}.`)}>Request documents</Button>
-                      : <Button type="primary" icon={<CheckOutlined />} onClick={() => decide('approved')}>Approve teacher</Button>}
-                    {missing.length ? null : <Button onClick={() => ask(FEEDBACK[0])}>Request changes</Button>}
+                    <Tooltip title={missing.length ? `${missing.join(' and ')} ${missing.length === 1 ? 'is' : 'are'} missing.` : undefined}>
+                      <span className="stage-btn"><Button type={missing.length ? 'default' : 'primary'} disabled={missing.length > 0} icon={<CheckOutlined />} onClick={() => decide('approved')}>Approve</Button></span>
+                    </Tooltip>
+                    <Button type={missing.length ? 'primary' : 'default'} onClick={() => ask(missing.length ? `Please upload your ${missing.join(' and your ')}.` : FEEDBACK[0])}>Request changes</Button>
                     <Button danger onClick={() => { setText(''); setDlg('reject'); }}>Reject</Button>
                   </Flex>
                 ) : null}
@@ -302,7 +320,7 @@ export function VettingDetail() {
                   const doc = t.docs.find((d) => d.kind === k.kind);
                   return {
                     key: k.kind,
-                    icon: doc ? <CheckCircleFilled /> : k.required ? <ExclamationCircleFilled /> : <FileTextOutlined />,
+                    icon: DOC_ICON[k.kind],
                     tone: doc ? 'success' as const : k.required ? 'warning' as const : 'default' as const,
                     title: k.kind,
                     meta: doc ? doc.file : k.required ? 'Required, not uploaded' : 'Optional, not uploaded',
@@ -315,10 +333,7 @@ export function VettingDetail() {
               <ItemList items={[contact('t', t.name, 'Applicant', emailOf(t.name))]} />
             </Zone>
             <Zone title="Details" icon={<FileTextOutlined />}>
-              <Descriptions column={1} size="small" items={[
-                { key: 'signed', label: 'Signed up', children: fmtDate(t.signedUp) },
-                { key: 'complete', label: 'Profile complete', children: <Progress percent={t.completeness} size="small" style={{ maxWidth: 200 }} /> },
-              ]} />
+              <FactList items={[{ label: 'Signed up', value: fmtDate(t.signedUp) }, { label: 'Profile complete', value: `${t.completeness}%` }]} />
             </Zone>
           </Card>
         </Col>
@@ -333,7 +348,7 @@ export function VettingDetail() {
             </Field>
           )}
           <Field label={dlg === 'reject' ? 'Reason' : 'Feedback'} required={dlg === 'changes'} optional={dlg === 'reject'} hint="The teacher reads this text in the email and on the status page." htmlFor="vet-text">
-            <Input.TextArea id="vet-text" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
+            <Input.TextArea id="vet-text" rows={3} placeholder="e.g. Please re-upload a clearer photo ID." value={text} onChange={(e) => setText(e.target.value)} />
           </Field>
         </Flex>
       </Modal>
@@ -376,7 +391,7 @@ export function Incidents() {
         {(scroll) => (phone ? (
           <PhoneRows total={count(rows.length, 'report')} empty={<EmptyList what="reports" filtered={rows.length !== s.incidents.length} />}
             items={rows.map((i) => ({
-              key: i.id, icon: <WarningOutlined />, tone: i.status === 'new' ? 'error' as const : i.status === 'resolved' ? 'success' as const : 'warning' as const,
+              key: i.id, icon: <WarningOutlined />, tone: i.status === 'new' ? 'error' as const : i.status === 'resolved' ? 'success' as const : i.status === 'escalated' ? 'warning' as const : 'primary' as const,
               title: i.category, meta: `${i.id} - ${i.student} - ${fmtDate(i.at)}`, extra: <StatusTag status={i.status} map={INCIDENT_STATUS} />, onClick: () => open(`/admin/incidents/${i.id}`),
             }))} />
         ) : (
@@ -391,8 +406,8 @@ export function Incidents() {
             columns={[
               { title: 'Report', dataIndex: 'id', width: 110, responsive: ['md'], render: (v: string) => <Typography.Text strong>{v}</Typography.Text> },
               { title: 'Category', dataIndex: 'category', width: 220 },
-              { title: 'Teacher', dataIndex: 'teacher', width: 170, responsive: ['md'] },
-              { title: 'Student', dataIndex: 'student', width: 170, responsive: ['md'] },
+              { title: 'Student', dataIndex: 'student', width: 210, responsive: ['md'], render: (v: string) => <Person name={v} /> },
+              { title: 'Teacher', dataIndex: 'teacher', width: 210, responsive: ['md'], render: (v: string) => <Person name={v} /> },
               { title: 'Lesson', dataIndex: 'lesson', width: 100, responsive: ['xxl'] },
               { title: 'Reported', dataIndex: 'at', width: 150, responsive: ['md'], sorter: (a, b) => a.at - b.at, render: (v: number) => fmtDate(v) },
               { title: 'Status', dataIndex: 'status', width: 190, render: (v: string) => <StatusTag status={v} map={INCIDENT_STATUS} /> },
@@ -477,11 +492,7 @@ export function IncidentDetail() {
               ]} />
             </Zone>
             <Zone title="Details" icon={<FileTextOutlined />}>
-              <Descriptions column={1} size="small" items={[
-                { key: 'cat', label: 'Category', children: inc.category },
-                { key: 'lesson', label: 'Lesson', children: inc.lesson },
-                { key: 'at', label: 'Reported', children: fmtDateTime(inc.at) },
-              ]} />
+              <FactList items={[{ label: 'Category', value: inc.category }, { label: 'Lesson', value: inc.lesson }, { label: 'Reported', value: fmtDateTime(inc.at) }]} />
             </Zone>
           </Card>
         </Col>
@@ -627,8 +638,8 @@ export function Recordings() {
             columns={[
               { title: 'Recording', dataIndex: 'id', width: 130, render: (v: string) => <Typography.Text strong>{v}</Typography.Text> },
               { title: 'Lesson ID', dataIndex: 'lesson', width: 110, responsive: ['md'] },
-              { title: 'Teacher', dataIndex: 'teacher', width: 180, responsive: ['md'] },
-              { title: 'Student', dataIndex: 'student', width: 190 },
+              { title: 'Student', dataIndex: 'student', width: 210, render: (v: string) => <Person name={v} /> },
+              { title: 'Teacher', dataIndex: 'teacher', width: 210, responsive: ['md'], render: (v: string) => <Person name={v} /> },
               { title: 'Lesson date', dataIndex: 'at', width: 180, responsive: ['md'], defaultSortOrder: 'descend', sorter: (a, b) => a.at - b.at, render: (v: number) => fmtDateTime(v) },
               {
                 title: 'Storage', key: 'lock', width: 190,
@@ -666,7 +677,7 @@ export function RecordingDetail() {
         action={
           <>
             <Button icon={<DownloadOutlined />} onClick={() => message.success(`${r.id} downloaded. The download is written to the access log.`)}>Download</Button>
-            <Button type="primary" icon={r.locked ? <UnlockOutlined /> : <LockOutlined />} onClick={toggle}>{r.locked ? 'Unlock recording' : 'Lock against deletion'}</Button>
+            <Button type={r.locked ? 'default' : 'primary'} icon={r.locked ? <UnlockOutlined /> : <LockOutlined />} onClick={toggle}>{r.locked ? 'Unlock recording' : 'Lock against deletion'}</Button>
           </>
         } />
       <Row gutter={[gap, gap]} align="top">
@@ -693,11 +704,11 @@ export function RecordingDetail() {
               ]} />
             </Zone>
             <Zone title="Details" icon={<FileTextOutlined />}>
-              <Descriptions column={1} size="small" items={[
-                { key: 'lesson', label: 'Lesson ID', children: r.lesson },
-                { key: 'at', label: 'Recorded', children: fmtDateTime(r.at) },
-                { key: 'len', label: 'Length', children: `${r.minutes} minutes` },
-                { key: 'keep', label: 'Storage', children: r.locked ? 'Locked against deletion' : `Deleted on ${fmtDate(r.at + 30 * DAY)}` },
+              <FactList items={[
+                { label: 'Lesson ID', value: r.lesson },
+                { label: 'Recorded', value: fmtDateTime(r.at) },
+                { label: 'Length', value: `${r.minutes} minutes` },
+                { label: 'Storage', value: r.locked ? 'Locked against deletion' : `Deletes on ${fmtDate(r.at + 30 * DAY)}` },
               ]} />
             </Zone>
           </Card>
@@ -745,7 +756,7 @@ export function Users() {
         {(scroll) => (phone ? (
           <PhoneRows total={count(rows.length, 'user')} empty={<EmptyList what="users" filtered={rows.length !== all.length} />}
             items={rows.map((u) => ({
-              key: u.id, lead: <PersonAvatar name={u.name} size={32} />, title: u.name, meta: `${u.role} - ${u.email === '-' ? u.id : u.email}`,
+              key: u.id, lead: <PersonAvatar name={u.name} size={32} />, title: u.name, meta: <>{u.role}<ClampText>{u.email === '-' ? u.id : u.email}</ClampText></>,
               extra: <StatusTag status={u.status} map={USER_STATUS} />, onClick: () => open(`/admin/users/${u.id}`),
             }))} />
         ) : (
@@ -803,12 +814,12 @@ export function UserDetail() {
       <Row gutter={[gap, gap]}>
         <Col xs={24} lg={12}>
           <Card title={<IconTitle icon={<UserOutlined />}>Account</IconTitle>}>
-            <Descriptions column={1} size="small" items={[
-              { key: 'name', label: 'Name', children: u.name },
-              { key: 'email', label: 'Email', children: u.email === '-' ? 'No email: a child signs in through the parent' : <Typography.Text copyable>{u.email}</Typography.Text> },
-              { key: 'role', label: 'Role', children: u.role },
-              { key: 'joined', label: 'Joined', children: fmtDate(u.joined) },
-              ...(u.level ? [{ key: 'level', label: 'English level', children: LEVEL_LABEL[u.level] }] : []),
+            <FactList items={[
+              { label: 'Name', value: u.name },
+              { label: 'Email', value: u.email === '-' ? (u.role === 'Student' ? 'No email: a child signs in through the parent' : undefined) : <Typography.Text copyable>{u.email}</Typography.Text> },
+              { label: 'Role', value: u.role },
+              { label: 'Joined', value: fmtDate(u.joined) },
+              ...(u.level ? [{ label: 'English level', value: LEVEL_LABEL[u.level] }] : []),
             ]} />
           </Card>
         </Col>
@@ -844,6 +855,7 @@ export function Content() {
   const phone = usePhone();
   const dates = useDateFilter(q, 'Updated', 'When the slides last changed.');
   const [dlg, setDlg] = useState<{ edit?: Deck } | null>(null);
+  const [preview, setPreview] = useState<Deck | null>(null);
   const [form, setForm] = useState({ title: '', level: 'Beginner' as Level, unit: 1, file: '' });
   const [busy, setBusy] = useState(false);
   const [errs, setErrs] = useState<{ title?: string; file?: string }>({});
@@ -908,7 +920,7 @@ export function Content() {
         tabList={[{ key: 'all', label: 'All' }, ...LEVELS.map((l) => ({ key: l, label: LEVEL_LABEL[l] }))]}
         activeTabKey={tab}
         onTabChange={(k) => q.set({ tab: k === 'all' ? undefined : k })}
-        note="Each uploaded PDF is scanned for viruses before it is saved."
+        note="Open a row to see the slides. Each uploaded PDF is scanned for viruses before it is saved."
         toolbar={
           <FilterBar
             search={{ value: q.get('q') ?? '', onSearch: (v) => q.set({ q: v }), placeholder: 'Search lessons' }}
@@ -924,7 +936,7 @@ export function Content() {
           <PhoneRows total={count(rows.length, 'lesson')} empty={<EmptyList what="lessons" filtered={rows.length !== all.length} />}
             items={rows.map((d) => ({
               key: d.id, icon: <BookOutlined />, title: d.title, meta: `${LEVEL_LABEL[d.level]} - Unit ${d.unit} - updated ${fmtDate(d.updated)}`,
-              action: <Button onClick={() => openDlg(d)}>Edit</Button>,
+              action: <Button onClick={() => openDlg(d)}>Edit</Button>, onClick: () => setPreview(d),
             }))} />
         ) : (
           <Table<Deck>
@@ -932,6 +944,8 @@ export function Content() {
             scroll={scroll}
             pagination={pager('lesson')}
             dataSource={rows}
+            rowClassName={() => 'is-clickable'}
+            onRow={(d) => rowLink(() => setPreview(d))}
             locale={{ emptyText: <EmptyList what="lessons" filtered={rows.length !== all.length} /> }}
             columns={[
               { title: 'Lesson', dataIndex: 'title', width: 260, render: (v: string) => <Typography.Text strong>{v}</Typography.Text> },
@@ -939,11 +953,12 @@ export function Content() {
               { title: 'Unit', dataIndex: 'unit', width: 90, responsive: ['md'], sorter: (a, b) => a.unit - b.unit },
               { title: 'PDF file', dataIndex: 'file', width: 240, responsive: ['md'] },
               { title: 'Updated', dataIndex: 'updated', width: 150, responsive: ['md'], sorter: (a, b) => a.updated - b.updated, render: (v: number) => fmtDate(v) },
-              { title: 'Edit', key: 'act', width: 100, render: (_, d) => <Button onClick={() => openDlg(d)}>Edit</Button> },
+              { title: 'Edit', key: 'act', width: 100, render: (_, d) => <Button onClick={(e) => { e.stopPropagation(); openDlg(d); }} onKeyDown={(e) => e.stopPropagation()}>Edit</Button> },
             ]}
           />
         ))}
       </TableCard>
+      <DeckPreview deck={preview} onClose={() => setPreview(null)} />
       <Modal
         title={dlg?.edit ? `Edit "${dlg.edit.title}"` : 'Upload a lesson PDF'}
         open={!!dlg}
@@ -960,17 +975,18 @@ export function Content() {
       >
         <Flex vertical gap={16}>
           <Field label="Title" required hint="Teachers and students see this title." htmlFor="deck-title" error={errs.title}>
-            <Input id="deck-title" value={form.title} onChange={(e) => { setForm({ ...form, title: e.target.value }); setErrs({}); }} />
+            <Input id="deck-title" placeholder="e.g. Animals at the zoo" value={form.title} onChange={(e) => { setForm({ ...form, title: e.target.value }); setErrs((x) => ({ ...x, title: undefined })); }}
+              onBlur={() => setErrs((x) => ({ ...x, title: form.title.trim() ? undefined : 'Enter the title of the lesson.' }))} />
           </Field>
           <Row gutter={[16, 16]}>
-            <Col xs={24} sm={14}>
+            <Col xs={24} sm={12}>
               <Field label="Level" required hint="The English level of the lesson.">
                 <Select style={{ width: '100%' }} value={form.level} onChange={(v) => setForm({ ...form, level: v })} options={LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l] }))} />
               </Field>
             </Col>
-            <Col xs={24} sm={10}>
+            <Col xs={24} sm={12}>
               <Field label="Unit" required hint="The order in the level.">
-                <InputNumber style={{ width: '100%' }} min={1} max={30} precision={0} value={form.unit} onChange={(v) => setForm({ ...form, unit: v ?? 1 })} />
+                <InputNumber style={{ width: '100%' }} min={1} max={30} precision={0} placeholder="e.g. 5" value={form.unit} onChange={(v) => setForm({ ...form, unit: v ?? 1 })} />
               </Field>
             </Col>
           </Row>
@@ -1042,9 +1058,9 @@ export function Commission() {
           />
         ))}
       </TableCard>
-      <Modal title="Change the commission" open={open} onCancel={() => setOpen(false)} okText={value === null || value === s.commission ? 'Save commission' : `Set commission to ${value}%`} onOk={save}>
+      <Modal title="Change the commission" open={open} onCancel={() => setOpen(false)} okText={value === null || value === s.commission ? 'Save commission' : `Set to ${value}%`} okButtonProps={{ disabled: value === null || value === s.commission }} onOk={save}>
         <Field label="New commission" required hint="From 0 to 50 percent. It applies to new bookings only.">
-          <InputNumber style={{ width: '100%' }} min={0} max={50} precision={0} value={value} onChange={setValue} suffix="%" />
+          <InputNumber style={{ width: '100%' }} min={0} max={50} precision={0} placeholder="e.g. 20" value={value} onChange={setValue} suffix="%" />
         </Field>
       </Modal>
     </Flex>

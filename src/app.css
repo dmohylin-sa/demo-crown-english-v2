@@ -9,6 +9,7 @@
 .public-main.content-wrap { padding-top: 12px; }
 .brand-btn { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; min-width: 0; }
 .how-step { height: 100%; }
+.how-number { font-size: 16px; font-weight: 700; }
 .how-step h3 { margin: 12px 0 4px; font-size: 16px; }
 .how-step p { margin: 0; color: var(--ant-color-text-secondary); }
 @media (max-width: 640px) { .public-bar { padding: 10px 16px; } .public-main { padding: 16px 16px 48px; } }
@@ -38,6 +39,11 @@
 .media-frame:not(.media-player) > .media-frame-controls { width: max-content; }
 .media-frame > .media-frame-controls > .ant-btn { flex: none; }
 
+/* The first slide on a lesson card, tinted by level, so the levels read apart in the library */
+.slide-cover.level-1 .media-frame-stage { background: color-mix(in srgb, var(--ds-cat-1) 14%, var(--ant-color-bg-container)); }
+.slide-cover.level-2 .media-frame-stage { background: color-mix(in srgb, var(--ds-cat-2) 14%, var(--ant-color-bg-container)); }
+.slide-cover.level-3 .media-frame-stage { background: color-mix(in srgb, var(--ds-cat-3) 24%, var(--ant-color-bg-container)); }
+
 /* Live classroom: a full-screen room outside the shell, nothing below the fold (UX40) */
 .room { height: 100dvh; display: flex; flex-direction: column; background: var(--ant-color-bg-layout); }
 .room-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 20px; background: var(--ant-color-bg-container); border-bottom: 1px solid var(--ant-color-border-secondary); }
@@ -62,10 +68,7 @@
 .doc-page { width: min(78%, 520px); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .doc-page-mark { font-size: 34px; color: var(--ant-color-primary); }
 .doc-page-head { font-size: clamp(15px, 3.4cqw, 22px); color: var(--ant-color-text-heading); }
-.doc-page dl { width: 100%; margin: 6px 0 0; display: grid; gap: 6px; }
-.doc-page dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--ant-color-border-secondary); font-size: 13px; text-align: start; }
-.doc-page dt { color: var(--ant-color-text-secondary); }
-.doc-page dd { margin: 0; font-weight: 600; color: var(--ant-color-text); text-align: end; }
+.doc-page .fact-list { margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--ant-color-border-secondary); text-align: start; }
 
 /* A chat message that holds personal data or a payment link; a long text cell that may wrap to 2 lines */
 mark.flag { background: var(--ant-color-warning-bg); color: inherit; padding: 0 3px; border-radius: 4px; }

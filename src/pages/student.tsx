@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, App as AntApp, Button, Card, Col, Flex, Progress, Result, Row, Tooltip, Typography } from 'antd';
-import { AudioOutlined, BookOutlined, ClockCircleOutlined, LockOutlined, ReadOutlined, VideoCameraOutlined } from '@ant-design/icons';
+import { AudioOutlined, ClockCircleOutlined, LockOutlined, ReadOutlined, VideoCameraOutlined } from '@ant-design/icons';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useDesign } from '../design/base/components/DesignProvider';
 import ItemList from '../design/base/components/ItemList';
@@ -46,17 +46,17 @@ export function StudentHome() {
               <Tooltip title={open ? undefined : `The classroom opens at ${fmtTime(next.start - 5 * MIN)}, 5 minutes before the lesson starts.`}>
                 <Button type="primary" icon={<VideoCameraOutlined />} disabled={!open} onClick={() => navigate(`/student/check?lesson=${next.id}`)}>Join class</Button>
               </Tooltip>
-              {open ? null : <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>Opens {fmtDate(next.start)} at {fmtTime(next.start - 5 * MIN)}</Typography.Text>}
+              {open ? null : <Typography.Text type="secondary" style={{ fontSize: 13 }}>Opens {fmtDate(next.start)} at {fmtTime(next.start - 5 * MIN)}</Typography.Text>}
             </Flex>
           </Flex>
         ) : <Result status="info" title="No lesson booked" subTitle="Ask your parent to book your next lesson." />}
       </Card>
       <Card title={<IconTitle icon={<ReadOutlined />}>Coming up</IconTitle>} extra={<span className="section-desc">The slides open in the live class with your teacher</span>}>
         <ItemList
+          ordered
           label="Topics that come next"
           items={topics.map((d, i) => ({
             key: d.id,
-            icon: <BookOutlined />,
             tone: i === 0 ? 'primary' as const : 'default' as const,
             title: d.title,
             meta: `Unit ${d.unit}`,

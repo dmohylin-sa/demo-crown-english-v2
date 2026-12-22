@@ -3,8 +3,13 @@ import {
   ADMIN, LESSON_MINUTES, ME_TEACHER, NOW, PARENT, detect, emailOf, fmtDateTime, seedAlerts, seedChildren, seedDecks, seedEmails,
   seedIncidents, seedLessons, seedNotices, seedPayouts, seedRecordings, seedTeachers, seedThreads, seedTxns, seedUsers,
   type Alert, type Child, type Classroom, type CommissionChange, type Deck, type Email, type Incident, type Lesson,
-  type Notice, type Payout, type Recording, type Role, type Teacher, type Thread, type Txn, type UserRow,
+  type Msg, type Notice, type Payout, type Recording, type Role, type Teacher, type Thread, type Txn, type UserRow,
 } from './data';
+
+/** A teacher application while it is written; `photo` is the picture's address, empty until there is one. */
+export type Application = { step: number; name: string; phone: string; dob: string; bio: string; photo: string; docs: string[]; slots: string[]; submitted: boolean };
+export const NEW_APPLICATION: Application = { step: 0, name: '', phone: '', dob: '', bio: '', photo: '', docs: [], slots: [], submitted: false };
+export type ReportDraft = { category?: string; notes: string };
 
 export type State = {
   role: Role | null;
@@ -31,7 +36,10 @@ export type State = {
   classroom: Classroom | null;
   /** The lesson that just ended, so each side sees its end state. */
   endedLessonId: string | null;
-  application: { step: number; name: string; phone: string; dob: string; bio: string; photo: boolean; docs: string[]; slots: string[]; submitted: boolean } | null;
+  application: Application | null;
+  /** Unfinished work is kept (B12): a report by lesson id, a message by side and conversation. */
+  reportDrafts: Record<string, ReportDraft>;
+  msgDrafts: Record<string, string>;
   /** Demo scenarios, set in the Demo tools panel: what the next payment, upload scan and device check answer. */
   demo: { payment: 'ok' | 'declined'; scan: 'clean' | 'virus'; devices: 'ok' | 'blocked' };
   /** New items the person has already looked at (a notice, an alert, a report, a message): their badge is gone. */
@@ -66,6 +74,8 @@ const seed = (): State => ({
   classroom: null,
   endedLessonId: null,
   application: null,
+  reportDrafts: {},
+  msgDrafts: {},
   demo: { payment: 'ok', scan: 'clean', devices: 'ok' },
   seen: {},
 });
@@ -229,17 +239,21 @@ export function useMarkSeen(keys: string[]) {
   }, [fresh, markSeen]);
 }
 
+/** The last message of a conversation when it is new for this side: sent by the other one in the last 12 hours, not opened yet. */
+export function newMessageIn(s: State, t: Thread, side: 'parent' | 'teacher'): Msg | undefined {
+  const last = t.messages[t.messages.length - 1];
+  return last && last.from !== side && Date.now() - last.at < 12 * 3_600_000 && !s.seen[`msg:${side}:${last.id}`] ? last : undefined;
+}
+
+/** The conversations of one side. */
+export const threadsOf = (s: State, side: 'parent' | 'teacher') =>
+  s.threads.filter((t) => (side === 'parent' ? t.parent === PARENT.name : t.teacherId === ME_TEACHER));
+
 /** What is new for a role, by the place where it lives: the counts behind the badges in the sidebar and the header. */
 export function useNewCounts() {
   const { s } = useStore();
   const unseen = (key: string) => !s.seen[key];
-  const unread = (side: 'parent' | 'teacher') =>
-    s.threads
-      .filter((t) => (side === 'parent' ? t.parent === PARENT.name : t.teacherId === ME_TEACHER))
-      .filter((t) => {
-        const last = t.messages[t.messages.length - 1];
-        return !!last && last.from !== side && Date.now() - last.at < 12 * 3_600_000 && unseen(`msg:${side}:${last.id}`);
-      }).length;
+  const unread = (side: 'parent' | 'teacher') => threadsOf(s, side).filter((t) => newMessageIn(s, t, side)).length;
   return {
     notices: s.notices.filter((n) => Date.now() - n.at < 3 * 86_400_000 && unseen(`notice:${n.id}`)).length,
     incidents: s.incidents.filter((i) => i.status === 'new' && unseen(`inc:${i.id}`)).length,

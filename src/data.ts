@@ -146,6 +146,14 @@ export type Classroom = {
 };
 
 export const CATEGORIES = ['Safeguarding concern', 'Technical issue', 'Inappropriate behaviour'];
+/** The documents of a teacher application, in the order an admin checks them. */
+export const DOC_KINDS: { kind: TeacherDoc['kind']; required: boolean; hint: string }[] = [
+  { kind: 'DBS certificate', required: true, hint: 'Enhanced DBS, issued in the last 3 years.' },
+  { kind: 'Photo ID', required: true, hint: 'Passport or driving licence.' },
+  { kind: 'Teaching certificate', required: false, hint: 'For example CELTA, TEFL or PGCE.' },
+];
+/** The required documents a teacher has not uploaded yet. */
+export const missingDocs = (t: Teacher) => DOC_KINDS.filter((k) => k.required && !t.docs.some((d) => d.kind === k.kind)).map((k) => k.kind);
 export const LESSON_MINUTES = 30;
 export const PARENT = { name: 'Lucia Fernandez', email: 'lucia.fernandez@example.com' };
 export const ME_TEACHER = 't1';
@@ -211,6 +219,9 @@ const portrait = (hair: string, top: string, ground: string) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="${ground}"/><circle cx="318" cy="64" r="92" fill="#fff" opacity=".22"/><path d="M92 300c0-74 48-118 108-118s108 44 108 118z" fill="${top}"/><rect x="178" y="150" width="44" height="52" rx="18" fill="#E9B998"/><circle cx="200" cy="118" r="52" fill="#F2C7A5"/><path d="M146 118c-6-50 22-78 56-78 38 0 62 30 54 76-12-26-34-40-58-42-22-2-40 14-52 44z" fill="${hair}"/></svg>`,
   )}`;
+
+/** The picture that "Use a sample photo" adds in the teacher application. */
+export const SAMPLE_PHOTO = portrait('#4A3428', '#7E7EA6', '#D6D6FF');
 
 type TeacherSeed = Pick<Teacher, 'id' | 'name' | 'headline' | 'bio' | 'quals' | 'tags' | 'status' | 'days' | 'hours'> & {
   photo?: string; signedDaysAgo: number; completeness?: number; booked?: number;

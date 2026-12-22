@@ -15,7 +15,7 @@ const ROWS: Row[] = [
   { n: 2, item: 'Public landing page', shows: 'Hero, How it works, Sign in and Sign up with the Parent or Teacher choice.', to: '/' },
   { n: 3, item: 'Parent sign-up and sign-in', shows: 'Registration, email verification, sign-in, forgot password, sign-out.', to: '/signup/parent' },
   { n: 4, item: 'Family profiles and consent', shows: 'Child profiles with the 4 to 18 age check, the under-13 mark, the consent step and the "Who is learning today" gate.', to: '/who' },
-  { n: 5, item: 'Teacher onboarding', shows: 'Teacher sign-up, then 4 steps: details, bio and photo, documents, availability. Hidden until approved.', to: '/signup/teacher' },
+  { n: 5, item: 'Teacher onboarding', shows: 'Teacher sign-up, then 4 steps (details, bio and photo, documents, availability) and a final check. Hidden until approved.', to: '/signup/teacher' },
   { n: 6, item: 'Teacher directory', shows: 'Approved teachers, the profile with the Verified mark, free times for 4 weeks in your time zone.', role: 'parent', to: '/parent/teachers' },
   { n: 7, item: 'Booking and rescheduling', shows: 'Book a free time with the summary beside it. Move a lesson with the 12-hour rule and the automatic answer.', role: 'parent', to: '/parent' },
   { n: 8, item: 'Teacher schedule views', shows: 'Upcoming lessons, completed lessons and the student roster, with search and filters.', role: 'teacher', to: '/teacher' },

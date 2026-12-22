@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Col, Flex, Form, Grid, Row, Typography } from 'antd';
-import { SafetyCertificateOutlined } from '@ant-design/icons';
+import { Button, Col, Flex, Form, Grid, Modal, Row, Tooltip, Typography } from 'antd';
+import { IdcardOutlined, LeftOutlined, RightOutlined, SafetyCertificateOutlined, TrophyOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useDesign } from './design/base/components/DesignProvider';
@@ -9,10 +9,11 @@ import ItemList, { type ListItem } from './design/base/components/ItemList';
 import MediaFrame, { MediaPlayer } from './design/base/components/MediaFrame';
 import PersonAvatar from './design/base/components/PersonAvatar';
 import SlotGrid, { PeriodNav } from './design/base/components/SlotGrid';
+import { StageBar } from './design/base/components/StageRail';
 import ThemeToggle from './design/base/components/ThemeToggle';
 import type { FilterDef } from './design/base/components/FilterBar';
 import type { StatusMap } from './design/base/components/StatusTag';
-import { LESSON_MINUTES, TZ, firstName, fmtDate, weeksOf, type Recording, type Teacher } from './data';
+import { DOC_KINDS, LESSON_MINUTES, LEVEL_LABEL, TZ, firstName, fmtDate, missingDocs, weeksOf, type Deck, type Recording, type Teacher, type TeacherDoc } from './data';
 import { DemoButton } from './demo';
 
 // ---- The way back (B15): a detail page names the page the person came from and returns there ----
@@ -99,6 +100,19 @@ export function PhoneRows({ items, empty, total }: { items: ListItem[]; empty: R
   );
 }
 
+// ---- What needs the person first on a dashboard (UX30, B11): the same block for every role ----
+
+export function Attention({ items }: { items: ListItem[] }) {
+  if (!items.length) return null;
+  const shown = items.slice(0, 6);
+  return (
+    <Flex vertical gap={12}>
+      <h2 className="section-title">Needs your attention</h2>
+      <ItemList variant="cards" chip="solid" columns={shown.length === 4 ? 2 : (Math.min(shown.length, 3) as 1 | 2 | 3)} label="Needs your attention" items={shown} />
+    </Flex>
+  );
+}
+
 // ---- Forms ----
 
 /** A field outside an antd Form (UX21, UX31): the label and its description above the input, one error under it. */
@@ -121,7 +135,7 @@ export function Person({ name, sub, photo }: { name: string; sub?: ReactNode; ph
       <PersonAvatar name={name} src={photo} size={32} />
       <span style={{ minWidth: 0 }}>
         <Typography.Text strong ellipsis style={{ display: 'block' }}>{name}</Typography.Text>
-        {sub ? <Typography.Text type="secondary" ellipsis style={{ display: 'block', fontSize: 12 }}>{sub}</Typography.Text> : null}
+        {sub ? <Typography.Text type="secondary" ellipsis style={{ display: 'block', fontSize: 13 }}>{sub}</Typography.Text> : null}
       </span>
     </Flex>
   );
@@ -129,8 +143,10 @@ export function Person({ name, sub, photo }: { name: string; sub?: ReactNode; ph
 
 /** The recording of a lesson in a player (UX42): the two people on it are named. The demo has no file, so the timeline runs by itself. */
 export function RecordingPlayer({ rec }: { rec: Pick<Recording, 'teacher' | 'student' | 'at' | 'minutes'> }) {
+  // On a phone the stage is taller, so the player bar keeps clear of the names on the tiles.
+  const phone = usePhone();
   return (
-    <MediaPlayer duration={rec.minutes * 60} title="Recording of the lesson" badge={`Recorded ${fmtDate(rec.at)}`}>
+    <MediaPlayer ratio={phone ? '4 / 3' : '16 / 9'} duration={rec.minutes * 60} title="Recording of the lesson" badge={`Recorded ${fmtDate(rec.at)}`}>
       <Row gutter={12} style={{ width: '76%' }}>
         <Col span={12}><MediaFrame ratio="4 / 3" label={`Teacher - ${rec.teacher}`}><PersonAvatar name={rec.teacher} size={56} /></MediaFrame></Col>
         <Col span={12}><MediaFrame ratio="4 / 3" label={`Student - ${firstName(rec.student)}`}><PersonAvatar name={rec.student} size={56} /></MediaFrame></Col>
@@ -163,6 +179,62 @@ export function SlotPicker({ teacher, taken, value, onChange }: { teacher: Teach
     </Flex>
   );
 }
+
+// ---- The slides of a lesson: the same read-only preview for a teacher and an admin (B17, B22) ----
+
+export function DeckPreview({ deck, onClose }: { deck: Deck | null; onClose: () => void }) {
+  const [n, setN] = useState(0);
+  useEffect(() => setN(0), [deck?.id]);
+  const slide = deck?.slides[Math.min(n, deck.slides.length - 1)];
+  return (
+    <Modal title={deck?.title ?? ''} open={!!deck} onCancel={onClose} width={860} footer={<Button onClick={onClose}>Close preview</Button>}>
+      {deck && slide ? (
+        <Flex vertical gap={12}>
+          <Typography.Text type="secondary">{LEVEL_LABEL[deck.level]}, unit {deck.unit}. A read-only preview: slides cannot be edited or downloaded here.</Typography.Text>
+          <MediaFrame tone="light" ratio="16 / 9" fullscreen controlsShow="always" label={`Slide ${n + 1} of ${deck.slides.length}`}
+            controls={
+              <>
+                <Tooltip title={n === 0 ? 'This is the first slide.' : 'Previous slide'}><span className="stage-btn"><Button shape="circle" icon={<LeftOutlined />} aria-label="Previous slide" disabled={n === 0} onClick={() => setN(n - 1)} /></span></Tooltip>
+                <Tooltip title={n >= deck.slides.length - 1 ? 'This is the last slide.' : 'Next slide'}><span className="stage-btn"><Button shape="circle" icon={<RightOutlined />} aria-label="Next slide" disabled={n >= deck.slides.length - 1} onClick={() => setN(n + 1)} /></span></Tooltip>
+              </>
+            }>
+            <div className="board has-controls">
+              <div>
+                <div className="slide-title">{slide.title}</div>
+                <div className="slide-body">{slide.body}</div>
+              </div>
+            </div>
+          </MediaFrame>
+        </Flex>
+      ) : null}
+    </Modal>
+  );
+}
+
+// ---- Documents of a teacher application: one icon per kind, and how many are there ----
+
+export const DOC_ICON: Record<TeacherDoc['kind'], ReactNode> = {
+  'DBS certificate': <SafetyCertificateOutlined />,
+  'Photo ID': <IdcardOutlined />,
+  'Teaching certificate': <TrophyOutlined />,
+};
+
+export const DOC_STATUS = {
+  uploaded: { label: 'Uploaded', color: 'success' },
+  missing: { label: 'Missing', color: 'warning' },
+  optional: { label: 'Optional', color: 'default' },
+} satisfies StatusMap;
+
+/** How complete an application is, in words: "All documents uploaded", or the required ones that are missing. */
+export const completenessOf = (t: Teacher) => {
+  const missing = missingDocs(t);
+  return missing.length ? `${missing.join(', ')} missing` : t.docs.length === DOC_KINDS.length ? 'All documents uploaded' : 'Required documents uploaded';
+};
+
+/** The uploaded documents as stages (UX24): green when every required one is there, amber while one is missing. */
+export const DocsBar = ({ teacher }: { teacher: Teacher }) => (
+  <StageBar total={DOC_KINDS.length} current={teacher.docs.length} tone={missingDocs(teacher).length ? 'warning' : 'success'} label={completenessOf(teacher)} />
+);
 
 // ---- Pages outside the signed-in shell: the brand top left, the tools top right ----
 
@@ -217,8 +289,8 @@ export const VETTING_STATUS = {
 
 export const INCIDENT_STATUS = {
   new: { label: 'New', color: 'error' },
-  pending: { label: 'Pending investigation', color: 'warning' },
-  escalated: { label: 'Escalated', color: 'processing' },
+  pending: { label: 'Pending investigation', color: 'processing' },
+  escalated: { label: 'Escalated', color: 'warning' },
   resolved: { label: 'Resolved', color: 'success' },
 } satisfies StatusMap;
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { App as AntApp, Button, Descriptions, Flex, Segmented, Tooltip, Typography } from 'antd';
+import { App as AntApp, Button, Flex, Segmented, Tooltip, Typography } from 'antd';
 import {
   CreditCardOutlined, ExperimentOutlined, FileProtectOutlined, HomeOutlined, KeyOutlined, MailOutlined, ReloadOutlined,
   SwapOutlined, ThunderboltOutlined, UnorderedListOutlined, VideoCameraOutlined,
@@ -7,6 +7,7 @@ import {
 import { useLocation, useNavigate } from 'react-router';
 import ChoiceGroup from './design/base/components/ChoiceGroup';
 import DetailDrawer from './design/base/components/DetailDrawer';
+import FactList from './design/base/components/FactList';
 import FieldLabel from './design/base/components/FieldLabel';
 import ItemList from './design/base/components/ItemList';
 import Zone from './design/base/components/Zone';
@@ -43,11 +44,11 @@ export function DemoDrawer({ open, onClose }: { open: boolean; onClose: () => vo
           options={(Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ value: r, title: ROLE_LABEL[r], description: ROLE_HINT[r] }))} />
       </Zone>
       <Zone title="Demo accounts" icon={<KeyOutlined />}>
-        <Descriptions column={1} size="small" items={[
-          { key: 'p', label: 'Parent', children: <Typography.Text copyable>{PARENT.email}</Typography.Text> },
-          { key: 't', label: 'Teacher', children: <Typography.Text copyable>{emailOf(s.teachers.find((t) => t.id === ME_TEACHER)?.name ?? 'teacher')}</Typography.Text> },
-          { key: 'a', label: 'Admin', children: <Typography.Text copyable>{ADMIN.email}</Typography.Text> },
-          { key: 'pw', label: 'Password', children: <Typography.Text copyable>{DEMO_PASSWORD}</Typography.Text> },
+        <FactList items={[
+          { key: 'p', label: 'Parent', value: <Typography.Text copyable>{PARENT.email}</Typography.Text> },
+          { key: 't', label: 'Teacher', value: <Typography.Text copyable>{emailOf(s.teachers.find((t) => t.id === ME_TEACHER)?.name ?? 'teacher')}</Typography.Text> },
+          { key: 'a', label: 'Admin', value: <Typography.Text copyable>{ADMIN.email}</Typography.Text> },
+          { key: 'pw', label: 'Password', value: <Typography.Text copyable>{DEMO_PASSWORD}</Typography.Text> },
         ]} />
       </Zone>
       <Zone title="Scenarios" icon={<ThunderboltOutlined />}>

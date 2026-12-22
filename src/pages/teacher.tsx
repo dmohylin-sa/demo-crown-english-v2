@@ -1,17 +1,19 @@
-import { useState } from 'react';
-import { Alert, App as AntApp, Button, Card, Col, Descriptions, Flex, Input, Modal, Result, Row, Select, Table, Tag, Tooltip, Typography } from 'antd';
+import { useState, type ReactNode } from 'react';
+import { Alert, App as AntApp, Button, Card, Col, Flex, Input, Modal, Result, Row, Table, Tag, Typography } from 'antd';
 import {
   BankOutlined, BookOutlined, CalendarOutlined, ClockCircleOutlined, DollarOutlined, EyeOutlined, FileTextOutlined,
-  HistoryOutlined, HourglassOutlined, LeftOutlined, MailOutlined, PercentageOutlined, RightOutlined, SafetyOutlined,
-  UserOutlined, VideoCameraOutlined, WalletOutlined,
+  HistoryOutlined, HourglassOutlined, MailOutlined, MessageOutlined, PercentageOutlined, SafetyOutlined, ToolOutlined,
+  UserOutlined, VideoCameraOutlined, WalletOutlined, WarningOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router';
 import { useDesign } from '../design/base/components/DesignProvider';
+import ChoiceGroup from '../design/base/components/ChoiceGroup';
 import ClampText from '../design/base/components/ClampText';
 import DetailDrawer from '../design/base/components/DetailDrawer';
 import EntityCard from '../design/base/components/EntityCard';
+import FactList from '../design/base/components/FactList';
 import FilterBar from '../design/base/components/FilterBar';
-import ItemList from '../design/base/components/ItemList';
+import ItemList, { type ListItem } from '../design/base/components/ItemList';
 import MediaFrame from '../design/base/components/MediaFrame';
 import MetricCard from '../design/base/components/MetricCard';
 import PageHead from '../design/base/components/PageHead';
@@ -24,10 +26,11 @@ import {
   CATEGORIES, LEVELS, LEVEL_LABEL, ME_TEACHER, PACKAGES, ROSTER, at, firstName, fmtDate, fmtDateTime, fmtTime, gbp,
   until, type Deck, type Lesson, type Level, type Payout,
 } from '../data';
-import { uid, useStore } from '../store';
-import { EmptyList, Field, LESSON_STATUS, PAYOUT_STATUS, Person, PhoneRows, selectFilter, useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery } from '../ui';
+import { newMessageIn, threadsOf, uid, useStore, type ReportDraft } from '../store';
+import { Attention, DeckPreview, EmptyList, Field, LESSON_STATUS, PAYOUT_STATUS, Person, PhoneRows, selectFilter, useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery } from '../ui';
 
 const MIN = 60_000;
+const HOUR = 60 * MIN;
 const DAY = 86_400_000;
 
 export function TeacherDashboard() {
@@ -35,6 +38,7 @@ export function TeacherDashboard() {
   const { gap } = useDesign();
   const { message } = AntApp.useApp();
   const navigate = useNavigate();
+  const goTo = useOpen('Dashboard', '/teacher');
   const now = useNow();
   const phone = usePhone();
   const upcoming = s.lessons.filter((l) => l.teacherId === ME_TEACHER && l.status === 'booked').sort((a, b) => a.start - b.start);
@@ -49,19 +53,46 @@ export function TeacherDashboard() {
     navigate('/classroom');
   };
 
+  // What needs the teacher now, each item one click from acting (B11, B12).
+  const attention: ListItem[] = [];
+  if (next && next.start - now < HOUR) {
+    const live = s.classroom?.lessonId === next.id;
+    const ready = live || next.start - now <= 5 * MIN;
+    attention.push({
+      key: 'next', icon: <VideoCameraOutlined />, tone: 'primary', title: live ? `Your class with ${firstName(next.student)} is open` : `${firstName(next.student)} ${until(next.start, now).toLowerCase()}`,
+      meta: `${deckOf(next)?.title ?? 'Lesson'} at ${fmtTime(next.start)}${ready ? '' : `. The classroom opens at ${fmtTime(next.start - 5 * MIN)}.`}`,
+      action: ready ? <Button type="primary" icon={<VideoCameraOutlined />} onClick={() => open(next)}>{live ? 'Return to class' : 'Start class'}</Button> : undefined,
+    });
+  }
+  if (!s.stripeConnected) attention.push({
+    key: 'payout', icon: <BankOutlined />, tone: 'warning', title: 'Connect your payout account', meta: 'Your weekly payouts wait until you connect one.',
+    action: <Button onClick={() => navigate('/teacher/earnings')}>Set up payouts</Button>,
+  });
+  for (const lessonId of Object.keys(s.reportDrafts)) {
+    const lesson = s.lessons.find((l) => l.id === lessonId);
+    if (lesson) attention.push({
+      key: `draft-${lessonId}`, icon: <FileTextOutlined />, tone: 'warning', title: `Unsent report about ${lesson.student}`, meta: `Lesson on ${fmtDateTime(lesson.start)}. Your draft is saved.`,
+      action: <Button onClick={() => goTo(`/teacher/report/${lessonId}`)}>Continue report</Button>,
+    });
+  }
+  for (const t of threadsOf(s, 'teacher')) {
+    const m = newMessageIn(s, t, 'teacher');
+    if (m) attention.push({
+      key: t.id, icon: <MessageOutlined />, tone: 'primary', title: `New message from ${t.parent}`, meta: <ClampText lines={2}>{m.text}</ClampText>,
+      action: <Button onClick={() => navigate(`/teacher/messages?t=${t.id}`)}>Reply</Button>,
+    });
+  }
+
   return (
     <Flex vertical gap={24}>
-      <PageHead title={`Welcome, ${firstName(me.name)}`} sub="Your next lessons. The classroom opens 5 minutes before each one." />
-      {s.stripeConnected ? null : (
-        <Alert type="warning" showIcon title="Connect your payout account to receive your weekly payouts."
-          action={<Button onClick={() => navigate('/teacher/earnings')}>Set up payouts</Button>} />
-      )}
+      <PageHead title={`Welcome, ${firstName(me.name)}`} sub="What needs you now, then your next lessons." />
+      <Attention items={attention} />
       <Row gutter={[gap, gap]}>
         <Col xs={24} sm={12} lg={8}><MetricCard label="Next lesson" value={next ? fmtTime(next.start) : '-'} sub={next ? `${next.student} - ${until(next.start, now)}` : 'No lesson booked'} tone="primary" icon={<ClockCircleOutlined />} /></Col>
         <Col xs={24} sm={12} lg={8}><MetricCard label="Lessons left today" value={today} sub={fmtDate(now)} icon={<HourglassOutlined />} /></Col>
         <Col xs={24} sm={12} lg={8}><MetricCard label="Lessons in the next 7 days" value={week} sub={`Until ${fmtDate(now + 7 * DAY)}`} icon={<CalendarOutlined />} /></Col>
       </Row>
-      <TableCard title={<IconTitle icon={<CalendarOutlined />}>Upcoming lessons</IconTitle>} note="Times are in your own time zone.">
+      <TableCard title={<IconTitle icon={<CalendarOutlined />}>Upcoming lessons</IconTitle>} note="Times are in your own time zone. The classroom opens 5 minutes before each lesson.">
         {(scroll) => (phone ? (
           <PhoneRows
             total={`${upcoming.length} ${upcoming.length === 1 ? 'lesson' : 'lessons'}`}
@@ -72,7 +103,7 @@ export function TeacherDashboard() {
               return {
                 key: l.id, lead: <PersonAvatar name={l.student} size={32} />, title: l.student, meta: `${fmtDateTime(l.start)} - ${deckOf(l)?.title ?? 'Lesson'}`,
                 extra: ready ? undefined : <span className="key-fact">Opens {fmtTime(l.start - 5 * MIN)}</span>,
-                action: ready ? <Button type={l.id === next?.id ? 'primary' : 'default'} icon={<VideoCameraOutlined />} onClick={() => open(l)}>{live ? 'Return to class' : 'Start class'}</Button> : undefined,
+                action: ready ? <Button icon={<VideoCameraOutlined />} onClick={() => open(l)}>{live ? 'Return to class' : 'Start class'}</Button> : undefined,
               };
             })}
           />
@@ -93,7 +124,7 @@ export function TeacherDashboard() {
                   const live = s.classroom?.lessonId === l.id;
                   const ready = live || l.start - now <= 5 * MIN;
                   return ready
-                    ? <Button type={l.id === next?.id ? 'primary' : 'default'} icon={<VideoCameraOutlined />} onClick={() => open(l)}>{live ? 'Return to class' : 'Start class'}</Button>
+                    ? <Button icon={<VideoCameraOutlined />} onClick={() => open(l)}>{live ? 'Return to class' : 'Start class'}</Button>
                     : <Typography.Text type="secondary">Opens {fmtDateTime(l.start - 5 * MIN)}</Typography.Text>;
                 },
               },
@@ -157,22 +188,23 @@ export function Completed() {
               { title: 'Student', dataIndex: 'student', width: 240, render: (v: string) => <Person name={v} /> },
               { title: 'Duration', dataIndex: 'minutes', width: 120, responsive: ['md'], sorter: (a, b) => (a.minutes ?? 0) - (b.minutes ?? 0), render: (v?: number) => (v ? `${v} min` : '-') },
               { title: 'Status', dataIndex: 'status', width: 130, render: (v: string) => <StatusTag status={v} map={LESSON_STATUS} /> },
-              { title: 'Report', key: 'act', width: 150, responsive: ['md'], render: (_, l) => <Button type="link" style={{ paddingInline: 0 }} onClick={(e) => { e.stopPropagation(); open(`/teacher/report/${l.id}`); }}>Report lesson</Button> },
+              { title: 'Report', key: 'act', width: 150, responsive: ['md'], render: (_, l) => <Button type="link" style={{ paddingInline: 0 }} onClick={(e) => { e.stopPropagation(); open(`/teacher/report/${l.id}`); }}>{s.reportDrafts[l.id] ? 'Continue report' : 'Report lesson'}</Button> },
             ]}
           />
         ))}
       </TableCard>
       <DetailDrawer open={!!row} onClose={() => setRow(null)} title={row ? `Lesson with ${row.student}` : ''} subtitle={row ? fmtDateTime(row.start) : undefined}
         status={row ? <StatusTag status={row.status} map={LESSON_STATUS} /> : undefined}
-        actions={row ? [{ key: 'report', label: 'Report lesson', icon: <FileTextOutlined />, onClick: () => open(`/teacher/report/${row.id}`) }] : undefined}>
+        actions={row ? [{ key: 'report', label: s.reportDrafts[row.id] ? 'Continue report' : 'Report lesson', icon: <FileTextOutlined />, onClick: () => open(`/teacher/report/${row.id}`) }] : undefined}>
         {row ? (
-          <Descriptions column={1} size="small" bordered items={[
-            { key: 'student', label: 'Student', children: row.student },
-            { key: 'when', label: 'Date and time', children: fmtDateTime(row.start) },
-            { key: 'topic', label: 'Topic', children: s.decks.find((d) => d.id === row.deckId)?.title ?? '-' },
-            { key: 'len', label: 'Duration', children: row.minutes ? `${row.minutes} minutes` : 'The student did not attend' },
-            { key: 'pay', label: 'Payout', children: 'Counts for your next payout' },
-          ]} />
+          <Zone title="Lesson" icon={<BookOutlined />}>
+            <FactList items={[
+              { label: 'Topic', value: s.decks.find((d) => d.id === row.deckId)?.title },
+              { label: 'Student', value: row.student },
+              { label: 'Duration', value: row.minutes ? `${row.minutes} minutes` : 'The student did not attend' },
+              { label: 'Payout', value: 'Counts for your next payout' },
+            ]} />
+          </Zone>
         ) : null}
       </DetailDrawer>
     </Flex>
@@ -223,7 +255,7 @@ export function Roster() {
               { title: 'Child', dataIndex: 'name', width: 260, render: (v: string) => <Person name={v} /> },
               { title: 'Age', dataIndex: 'age', width: 90, sorter: (a, b) => a.age - b.age },
               { title: 'English level', dataIndex: 'level', width: 180, render: (v: Level) => LEVEL_LABEL[v] },
-              { title: 'Parent', dataIndex: 'parent', width: 200, responsive: ['md'] },
+              { title: 'Parent', dataIndex: 'parent', width: 230, responsive: ['md'], render: (v: string) => <Person name={v} /> },
               { title: 'Lessons with you', dataIndex: 'lessons', width: 170, align: 'right', responsive: ['md'], sorter: (a, b) => a.lessons - b.lessons },
             ]}
           />
@@ -233,11 +265,11 @@ export function Roster() {
         {open ? (
           <>
             <Zone title="Profile" icon={<UserOutlined />}>
-              <Descriptions column={1} size="small" bordered items={[
-                { key: 'age', label: 'Age', children: `${open.age} years` },
-                { key: 'level', label: 'English level', children: LEVEL_LABEL[open.level] },
-                { key: 'parent', label: 'Parent', children: open.parent },
-                { key: 'n', label: 'Lessons with you', children: open.lessons },
+              <FactList items={[
+                { label: 'Age', value: `${open.age} years` },
+                { label: 'English level', value: LEVEL_LABEL[open.level] },
+                { label: 'Parent', value: open.parent },
+                { label: 'Lessons with you', value: open.lessons },
               ]} />
             </Zone>
             <Zone title="Past lessons with you" icon={<HistoryOutlined />}>
@@ -259,12 +291,10 @@ export function Library() {
   const { gap } = useDesign();
   const q = useQuery();
   const [deck, setDeck] = useState<Deck | null>(null);
-  const [n, setN] = useState(0);
   const level = q.get('level');
   const list = s.decks
     .filter((d) => (!level || d.level === level) && d.title.toLowerCase().includes(q.text('q')))
     .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || a.unit - b.unit);
-  const preview = (d: Deck) => { setDeck(d); setN(0); };
   const clear = () => q.set({ q: undefined, level: undefined });
 
   return (
@@ -285,39 +315,19 @@ export function Library() {
               <Col xs={24} sm={12} xl={6} key={d.id}>
                 <EntityCard
                   hoverable
-                  onClick={() => preview(d)}
-                  cover={<MediaFrame tone="light" ratio="16 / 9" title={`First slide of ${d.title}`}><span className="slide-thumb">{d.title}</span></MediaFrame>}
+                  onClick={() => setDeck(d)}
+                  cover={<MediaFrame tone="light" ratio="16 / 9" className={`slide-cover level-${LEVELS.indexOf(d.level) + 1}`} title={`First slide of ${d.title}`}><span className="slide-thumb">{d.title}</span></MediaFrame>}
                   title={<ClampText>{d.title}</ClampText>}
-                  extra={<Tag>Unit {d.unit}</Tag>}
-                  note={`${d.slides.length} slides`}
-                  footer={<Button icon={<EyeOutlined />} onClick={() => preview(d)}>Preview</Button>}
+                  footer={<Button icon={<EyeOutlined />} onClick={() => setDeck(d)}>Preview slides</Button>}
                 >
-                  <Typography.Text type="secondary">{LEVEL_LABEL[d.level]}</Typography.Text>
+                  <div className="tag-row"><Tag>{LEVEL_LABEL[d.level]}</Tag><Tag>Unit {d.unit}</Tag></div>
                 </EntityCard>
               </Col>
             ))}
           </Row>
         )}
       </Flex>
-      <Modal title={deck ? `${deck.title} - ${LEVEL_LABEL[deck.level]}, unit ${deck.unit}` : ''} open={!!deck} onCancel={() => setDeck(null)} width={860}
-        footer={<Flex justify="space-between" align="center" gap={12} wrap><Typography.Text type="secondary">Read-only preview. Slides cannot be edited or downloaded.</Typography.Text><Button onClick={() => setDeck(null)}>Close preview</Button></Flex>}>
-        {deck ? (
-          <MediaFrame tone="light" ratio="16 / 9" fullscreen controlsShow="always" label={`Slide ${n + 1} of ${deck.slides.length}`}
-            controls={
-              <>
-                <Tooltip title="Previous slide"><span className="stage-btn"><Button shape="circle" icon={<LeftOutlined />} aria-label="Previous slide" disabled={n === 0} onClick={() => setN(n - 1)} /></span></Tooltip>
-                <Tooltip title="Next slide"><span className="stage-btn"><Button shape="circle" icon={<RightOutlined />} aria-label="Next slide" disabled={n >= deck.slides.length - 1} onClick={() => setN(n + 1)} /></span></Tooltip>
-              </>
-            }>
-            <div className="board has-controls">
-              <div>
-                <div className="slide-title">{deck.slides[n].title}</div>
-                <div className="slide-body">{deck.slides[n].body}</div>
-              </div>
-            </div>
-          </MediaFrame>
-        ) : null}
-      </Modal>
+      <DeckPreview deck={deck} onClose={() => setDeck(null)} />
     </Flex>
   );
 }
@@ -360,18 +370,21 @@ export function Earnings() {
     <Flex vertical gap={24}>
       <PageHead title="Earnings" sub="What is waiting for payout, what you earned, and when the next payout goes out."
         status={s.stripeConnected ? <Tag color="success">Payout account connected</Tag> : <Tag color="warning">No payout account</Tag>}
-        action={s.stripeConnected
-          ? <Button icon={<MailOutlined />} onClick={() => { email(me.email, `Payout summary: ${gbp(paid)} in ${s.payouts.length} weeks`); message.success(`Payout summary sent to ${me.email}`); }}>Email me a summary</Button>
-          : <Button type="primary" icon={<BankOutlined />} onClick={() => setConnect(true)}>Connect payout account</Button>} />
-      {s.stripeConnected ? null : <Alert type="warning" showIcon title="No payout account yet. Your earnings wait until you connect one." />}
+        action={
+          <>
+            <Button icon={<FileTextOutlined />} onClick={() => setRules(true)}>Payout rules</Button>
+            {s.stripeConnected
+              ? <Button icon={<MailOutlined />} onClick={() => { email(me.email, `Payout summary: ${gbp(paid)} in ${s.payouts.length} weeks`); message.success(`Payout summary sent to ${me.email}`); }}>Email summary</Button>
+              : <Button type="primary" icon={<BankOutlined />} onClick={() => setConnect(true)}>Connect payout account</Button>}
+          </>
+        } />
+      {s.stripeConnected ? null : <Alert type="warning" showIcon title="Connect a payout account to get paid. Your earnings wait until then." />}
       <Row gutter={[gap, gap]}>
-        <Col xs={24} sm={12} lg={8}><MetricCard label="Pending payout" value={gbp(pending)} sub={`${weekLessons.length} lessons since the last payout`} tone="primary" icon={<HourglassOutlined />} /></Col>
-        <Col xs={24} sm={12} lg={8}><MetricCard label="Next payout" value={fmtDate(nextPayout)} sub="Payouts go out once a week" icon={<CalendarOutlined />} /></Col>
-        <Col xs={24} sm={12} lg={8}><MetricCard label="Total earned" value={gbp(paid + pending)} sub="After the Crown English commission" icon={<DollarOutlined />} /></Col>
+        <Col xs={24} sm={12} xl={6}><MetricCard label="Pending payout" value={gbp(pending)} sub={`From ${weekLessons.length} ${weekLessons.length === 1 ? 'lesson' : 'lessons'}`} tone="primary" icon={<HourglassOutlined />} /></Col>
+        <Col xs={24} sm={12} xl={6}><MetricCard label="Next payout" value={fmtDate(nextPayout).split(' ').slice(1).join(' ')} sub="Payouts go out weekly" icon={<CalendarOutlined />} /></Col>
+        <Col xs={24} sm={12} xl={6}><MetricCard label="Total earned to date" value={gbp(paid + pending)} sub="After the commission" icon={<DollarOutlined />} /></Col>
+        <Col xs={24} sm={12} xl={6}><MetricCard label="You earn per lesson" value={gbp(rate)} sub={`Crown English keeps ${s.commission}%`} icon={<PercentageOutlined />} /></Col>
       </Row>
-      <Card title={<IconTitle icon={<FileTextOutlined />}>Payout rules</IconTitle>} extra={<Button onClick={() => setRules(true)}>All rules</Button>}>
-        <ItemList label="Payout rules" items={ALL_RULES.slice(0, 3)} />
-      </Card>
       <TableCard
         title={<IconTitle icon={<BankOutlined />}>Payout history</IconTitle>}
         note="Amounts in pounds sterling (GBP)."
@@ -408,17 +421,17 @@ export function Earnings() {
         ))}
       </TableCard>
       <Modal title="Payout rules" open={rules} onCancel={() => setRules(false)} footer={<Button onClick={() => setRules(false)}>Close</Button>}>
-        <ItemList label="All payout rules" variant="cards" items={ALL_RULES} />
+        <ItemList label="Payout rules" variant="cards" items={ALL_RULES} />
       </Modal>
       <Modal title="Connect your payout account" open={connect} onCancel={() => setConnect(false)} okText="Connect account" confirmLoading={busy} onOk={doConnect}>
         <Flex vertical gap={16}>
           <Typography.Text type="secondary">Stripe keeps your bank details. Crown English does not see or store them.</Typography.Text>
           <Field label="Account holder" required hint="The name on the bank account." htmlFor="po-name">
-            <Input id="po-name" defaultValue={me.name} />
+            <Input id="po-name" placeholder="e.g. Emily Carter" defaultValue={me.name} />
           </Field>
           <Row gutter={[16, 16]}>
-            <Col xs={24} sm={12}><Field label="Sort code" required hint="6 digits." htmlFor="po-sort"><Input id="po-sort" defaultValue="10-88-00" /></Field></Col>
-            <Col xs={24} sm={12}><Field label="Account number" required hint="8 digits." htmlFor="po-acc"><Input id="po-acc" defaultValue="00012345" /></Field></Col>
+            <Col xs={24} sm={12}><Field label="Sort code" required hint="6 digits." htmlFor="po-sort"><Input id="po-sort" placeholder="00-00-00" inputMode="numeric" defaultValue="10-88-00" /></Field></Col>
+            <Col xs={24} sm={12}><Field label="Account number" required hint="8 digits." htmlFor="po-acc"><Input id="po-acc" placeholder="12345678" inputMode="numeric" defaultValue="00012345" /></Field></Col>
           </Row>
         </Flex>
       </Modal>
@@ -426,22 +439,44 @@ export function Earnings() {
   );
 }
 
+const CATEGORY_INFO: Record<string, { icon: ReactNode; text: string }> = {
+  'Safeguarding concern': { icon: <SafetyOutlined />, text: 'A worry about the safety or the wellbeing of the child.' },
+  'Technical issue': { icon: <ToolOutlined />, text: 'The sound, the video or the slides did not work.' },
+  'Inappropriate behaviour': { icon: <WarningOutlined />, text: 'Something said or done that does not belong in a lesson.' },
+};
+
 export function PostLessonReport() {
   const { id } = useParams();
   const { s, set, me } = useStore();
+  const { message } = AntApp.useApp();
   const from = useFrom({ path: '/teacher/completed', label: 'Completed lessons', nav: '/teacher/completed' });
-  const [category, setCategory] = useState<string>();
-  const [notes, setNotes] = useState('');
   const [errs, setErrs] = useState<{ category?: string; notes?: string }>({});
   const [sent, setSent] = useState('');
   const lesson = s.lessons.find((l) => l.id === id);
   if (!lesson) return <Result status="404" title="This lesson is not available" extra={<Button type="primary" onClick={from.back}>Back to {from.label.toLowerCase()}</Button>} />;
 
+  // The draft is kept while the report is written, and the dashboard shows it until it is sent or discarded (B12).
+  const { category, notes }: ReportDraft = s.reportDrafts[lesson.id] ?? { notes: '' };
+  const setDraft = (draft: ReportDraft | null) => set((st) => {
+    const { [lesson.id]: _, ...rest } = st.reportDrafts;
+    return { ...st, reportDrafts: draft && (draft.category || draft.notes) ? { ...rest, [lesson.id]: draft } : rest };
+  });
+  const check = (): { category?: string; notes?: string } => ({
+    ...(category ? {} : { category: 'Choose what the report is about.' }),
+    ...(notes.trim().length >= 10 ? {} : { notes: 'Describe what happened in 10 characters or more.' }),
+  });
+  const cancel = () => {
+    if (category || notes) {
+      const kept = { category, notes };
+      const key = `report-${lesson.id}`;
+      setDraft(null);
+      message.info({ key, duration: 5, content: <>Report about {lesson.student} discarded <Button type="link" size="small" onClick={() => { setDraft(kept); message.destroy(key); }}>Undo</Button></> });
+    }
+    from.back();
+  };
+
   const submit = () => {
-    const problems = {
-      ...(category ? {} : { category: 'Choose a category.' }),
-      ...(notes.trim().length >= 10 ? {} : { notes: 'Describe what happened in 10 characters or more.' }),
-    };
+    const problems = check();
     if (!category || Object.keys(problems).length) { setErrs(problems); return; }
     const incId = `INC-${105 + s.incidents.length - 4}`;
     const rec = s.recordings.find((r) => r.student === lesson.student && !r.deletedAt);
@@ -453,6 +488,7 @@ export function PostLessonReport() {
       }, ...st.incidents],
       emails: [{ id: uid('e'), to: 'admin@crown-english.example', subject: `High priority: ${category} reported by ${me.name}`, at: Date.now() }, ...st.emails],
     }));
+    setDraft(null);
     setSent(incId);
   };
 
@@ -466,21 +502,21 @@ export function PostLessonReport() {
   }
   return (
     <Flex vertical gap={24}>
-      <PageHead back={{ label: from.label, onClick: from.back }} title="Report a student or a lesson" sub="Use this form for a safeguarding concern, a technical problem or bad behaviour. The admin reviews each report." />
-      <Card title={<IconTitle icon={<FileTextOutlined />}>{`Lesson with ${lesson.student}, ${fmtDateTime(lesson.start)}`}</IconTitle>}>
-        <Flex vertical gap={20}>
-          <div style={{ maxWidth: 560 }}>
-            <Field label="Category" required hint="The admin sorts the reports by category." error={errs.category}>
-              <Select style={{ width: '100%' }} placeholder="Choose a category" value={category} onChange={(v) => { setCategory(v); setErrs({}); }} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
-            </Field>
-          </div>
-          <Field label="Notes" required hint="What happened, and when in the lesson." htmlFor="rep-notes" error={errs.notes}>
-            <Input.TextArea id="rep-notes" rows={5} showCount maxLength={1000} value={notes} onChange={(e) => { setNotes(e.target.value); setErrs({}); }} />
+      <PageHead back={{ label: from.label, onClick: from.back }} title="Report a lesson" sub={`${lesson.student}, ${fmtDateTime(lesson.start)}. An admin reviews each report.`} />
+      <Card>
+        <Flex vertical gap={24}>
+          <Field label="What is the report about?" required hint="The admin sorts the reports by this category." error={errs.category}>
+            <ChoiceGroup label="Category" columns={3} value={category} onChange={(v) => { setDraft({ category: v, notes }); setErrs((e) => ({ ...e, category: undefined })); }}
+              options={CATEGORIES.map((c) => ({ value: c, title: c, icon: CATEGORY_INFO[c].icon, description: CATEGORY_INFO[c].text }))} />
+          </Field>
+          <Field label="What happened?" required hint="What you saw or heard, and when in the lesson." htmlFor="rep-notes" error={errs.notes}>
+            <Input.TextArea id="rep-notes" rows={5} showCount maxLength={1000} placeholder="e.g. About 10 minutes in, the sound stopped twice. We lost 5 minutes." value={notes}
+              onChange={(e) => { setDraft({ category, notes: e.target.value }); setErrs((x) => ({ ...x, notes: undefined })); }} onBlur={() => setErrs((x) => ({ ...x, notes: check().notes }))} />
           </Field>
           <Flex className="action-bar" justify="flex-end" align="center" gap={12} wrap>
-            <Typography.Text type="secondary">Sending notifies the admin at once with a high-priority flag.</Typography.Text>
-            <Button onClick={from.back}>Cancel</Button>
-            <Button type="primary" onClick={submit}>Send report to admin</Button>
+            <Typography.Text type="secondary">The admin gets it at once, marked as high priority.</Typography.Text>
+            <Button onClick={cancel}>Cancel</Button>
+            <Button type="primary" onClick={submit}>Send report</Button>
           </Flex>
         </Flex>
       </Card>
