@@ -23,7 +23,7 @@ import StatusTag from '../design/base/components/StatusTag';
 import TableCard from '../design/base/components/TableCard';
 import Zone, { IconTitle } from '../design/base/components/Zone';
 import {
-  ADMIN, CATEGORIES, DOC_KINDS, LEVELS, LEVEL_LABEL, emailOf, fmtDate, fmtDateTime, fmtDay, missingDocs, type CommissionChange, type Deck, type Incident,
+  ADMIN, CATEGORIES, DOC_KINDS, LEVELS, LEVEL_LABEL, emailOf, fmtDate, fmtDateTime, fmtDay, missingDocs, photoOf, type CommissionChange, type Deck, type Incident,
   type IncidentStatus, type Level, type Recording, type Teacher, type TeacherDoc, type TeacherStatus, type UserRow,
 } from '../data';
 import { uid, useMarkSeen, useStore } from '../store';
@@ -44,7 +44,7 @@ function NotFound({ what, back, label }: { what: string; back: () => void; label
 
 /** A person on a record with the way to reach them (B17). */
 const contact = (key: string, name: string, role: string, email?: string) => ({
-  key, lead: <PersonAvatar name={name} size={32} />, title: name, meta: email ? `${role} - ${email}` : role,
+  key, lead: <PersonAvatar name={name} src={photoOf(name)} size={32} />, title: name, meta: email ? `${role} - ${email}` : role,
   action: email ? <Tooltip title={`Write to ${email}`}><Button shape="circle" icon={<MailOutlined />} href={`mailto:${email}`} aria-label={`Email ${name}`} /></Tooltip> : undefined,
 });
 
@@ -83,7 +83,7 @@ function MessageDrawer({ msgId, onClose }: { msgId: string | null; onClose: () =
             <ItemList variant="cards" label="Conversation"
               items={thread.messages.map((m) => ({
                 key: m.id,
-                lead: <PersonAvatar name={senderOf(m.from)} size={32} />,
+                lead: <PersonAvatar name={senderOf(m.from)} src={photoOf(senderOf(m.from))} size={32} />,
                 title: m.flag ? <mark className="flag">{m.text}</mark> : m.text,
                 meta: `${senderOf(m.from)} - ${fmtDateTime(m.at)}`,
                 extra: m.flag ? <Tag color="warning">{m.flag}</Tag> : undefined,
@@ -481,7 +481,7 @@ export function IncidentDetail() {
                 items={(thread?.messages ?? []).map((m) => {
                   const sender = m.from === 'parent' ? thread!.parent : teacherOf(thread!.teacherId);
                   return {
-                    key: m.id, lead: <PersonAvatar name={sender} size={32} />, title: m.flag ? <mark className="flag">{m.text}</mark> : m.text, meta: `${sender} - ${fmtDateTime(m.at)}`,
+                    key: m.id, lead: <PersonAvatar name={sender} src={photoOf(sender)} size={32} />, title: m.flag ? <mark className="flag">{m.text}</mark> : m.text, meta: `${sender} - ${fmtDateTime(m.at)}`,
                     extra: m.flag ? <Tag color="warning">{m.flag}</Tag> : undefined,
                     action: m.flag ? <Button onClick={() => setMsgId(m.id)}>Open</Button> : undefined,
                   };
@@ -572,7 +572,7 @@ export function ChatAudit() {
           <PhoneRows total={count(rows.length, 'message')}
             empty={tab === 'classroom' && rows.length === all.length ? 'No classroom chat messages.' : <EmptyList what="messages" filtered={rows.length !== all.length} />}
             items={rows.map((m) => ({
-              key: m.id, lead: <PersonAvatar name={m.sender} size={32} />, title: m.flag ? <mark className="flag">{m.text}</mark> : m.text, meta: `${m.sender} to ${m.to} - ${fmtDateTime(m.at)}`,
+              key: m.id, lead: <PersonAvatar name={m.sender} src={photoOf(m.sender)} size={32} />, title: m.flag ? <mark className="flag">{m.text}</mark> : m.text, meta: `${m.sender} to ${m.to} - ${fmtDateTime(m.at)}`,
               extra: m.status ? <StatusTag status={m.status} map={ALERT_STATUS} /> : m.flag ? <Tag color="warning">{m.flag}</Tag> : undefined, onClick: () => setMsgId(m.id),
             }))} />
         ) : (
@@ -772,7 +772,7 @@ export function Users() {
         {(scroll) => (phone ? (
           <PhoneRows total={count(rows.length, 'user')} empty={<EmptyList what="users" filtered={rows.length !== all.length} />}
             items={rows.map((u) => ({
-              key: u.id, lead: <PersonAvatar name={u.name} size={32} />, title: u.name, meta: <>{u.role}<ClampText>{u.email === '-' ? u.id : u.email}</ClampText></>,
+              key: u.id, lead: <PersonAvatar name={u.name} src={photoOf(u.name)} size={32} />, title: u.name, meta: <>{u.role}<ClampText>{u.email === '-' ? u.id : u.email}</ClampText></>,
               extra: <StatusTag status={u.status} map={USER_STATUS} />, onClick: () => open(`/admin/users/${u.id}`),
             }))} />
         ) : (

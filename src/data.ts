@@ -1,3 +1,10 @@
+import samplePhoto from './assets/teachers/sample.jpg?inline';
+import t1Photo from './assets/teachers/t1.jpg?inline';
+import t2Photo from './assets/teachers/t2.jpg?inline';
+import t3Photo from './assets/teachers/t3.jpg?inline';
+import t4Photo from './assets/teachers/t4.jpg?inline';
+import t5Photo from './assets/teachers/t5.jpg?inline';
+import t6Photo from './assets/teachers/t6.jpg?inline';
 import { lessonScene } from './lessonScene';
 
 // Demo data for the Crown English Phase 1 demo. Everything here is mock data: no back end, no Stripe, no video.
@@ -69,7 +76,7 @@ export type Teacher = {
   quals: string[];
   /** What the teacher is known for, shown on the directory card. */
   tags: string[];
-  /** A local picture (a drawn portrait in the demo). Without one the initials stand in. */
+  /** The profile photo: a stock photo in the demo (see README, Pictures). Without one the initials stand in. */
   photo?: string;
   status: TeacherStatus;
   signedUp: number;
@@ -222,18 +229,12 @@ const docs = (name: string, cert = true): TeacherDoc[] => {
   return list;
 };
 
-// A drawn portrait stands in for a photo, so the build stays one offline file. The product uses the uploaded photo.
-const portrait = (hair: string, top: string, ground: string, long = false) =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="${ground}"/><circle cx="318" cy="64" r="92" fill="#fff" opacity=".22"/>${long ? `<path d="M142 122c-8 44-14 84-4 118h124c10-34 4-74-4-118z" fill="${hair}"/>` : ''}<path d="M92 300c0-74 48-118 108-118s108 44 108 118z" fill="${top}"/><path d="M178 150h44v34c0 12-10 20-22 20s-22-8-22-20z" fill="#E9B998"/><circle cx="200" cy="118" r="52" fill="#F2C7A5"/><path d="M146 118c-6-50 22-78 56-78 38 0 62 30 54 76-12-26-34-40-58-42-22-2-40 14-52 44z" fill="${hair}"/><g fill="#27273D"><circle cx="181" cy="120" r="4.5"/><circle cx="219" cy="120" r="4.5"/></g><path d="M182 139q18 17 36 0" fill="none" stroke="#27273D" stroke-width="4" stroke-linecap="round"/><g fill="#EF8F7C" opacity=".4"><circle cx="169" cy="135" r="8"/><circle cx="231" cy="135" r="8"/></g></svg>`,
-  )}`;
-
-/** The picture that "Use a sample photo" adds in the teacher application. */
-export const SAMPLE_PHOTO = portrait('#4A3428', '#7E7EA6', '#D6D6FF');
+/** The photo that "Use a sample photo" adds in the teacher application. */
+export const SAMPLE_PHOTO = samplePhoto;
 
 /** The picture of a lesson on the parent's and the student's home: the live class, with this teacher on the screen. */
 export const pictureOf = (teacher: Teacher | undefined, learner: string) => ({
-  src: lessonScene(teacher?.photo?.startsWith('data:') ? teacher.photo : SAMPLE_PHOTO, learner),
+  src: lessonScene(teacher, learner),
   alt: `${learner} learns English online with ${teacher?.name ?? 'a teacher'}`,
   position: '78% center',
 });
@@ -248,17 +249,21 @@ const teacher = ({ signedDaysAgo, completeness = 100, booked = 0, ...t }: Teache
 });
 
 export const seedTeachers = (): Teacher[] => [
-  teacher({ id: 't1', name: 'Emily Carter', headline: 'Phonics and early readers, ages 4 to 9', bio: 'I taught Reception and Year 1 in Bristol for 8 years. My lessons use songs, stories and games, so young children speak from the first minute.', quals: ['PGCE Primary', 'CELTA', 'Enhanced DBS'], tags: ['Phonics', 'Early readers', 'Ages 4 to 9'], photo: portrait('#5B3A29', '#695EFE', '#DFDEF4', true), status: 'approved', days: [1, 2, 3, 4, 5], hours: [15, 15.5, 16, 16.5, 17, 17.5], signedDaysAgo: 210, booked: 148 }),
-  teacher({ id: 't2', name: 'James Whitfield', headline: 'Confident speaking for ages 8 to 14', bio: 'A former drama teacher from Leeds. I help quiet children find their voice through role play and short presentations.', quals: ['BA English and Drama', 'TEFL Level 5', 'Enhanced DBS'], tags: ['Speaking', 'Role play', 'Ages 8 to 14'], photo: portrait('#2B2B33', '#4C3EFE', '#D6D6FF'), status: 'approved', days: [1, 3, 5, 6], hours: [9, 9.5, 10, 16, 16.5, 17], signedDaysAgo: 180, booked: 96 }),
-  teacher({ id: 't3', name: 'Charlotte Hughes', headline: 'Exam preparation for teenagers', bio: 'I prepare students for Cambridge exams and school entrance interviews. Clear goals, steady practice and honest feedback.', quals: ['MA Applied Linguistics', 'DELTA', 'Enhanced DBS'], tags: ['Exam preparation', 'Interviews', 'Teenagers'], photo: portrait('#8A5A2B', '#FF6AF8', '#F0F0FA', true), status: 'approved', days: [2, 4, 6, 0], hours: [10, 10.5, 11, 18, 18.5], signedDaysAgo: 160, booked: 121 }),
-  teacher({ id: 't4', name: 'Oliver Bennett', headline: 'Fun grammar for ages 7 to 12', bio: 'Grammar does not have to be dull. We build sentences with games, puzzles and a lot of laughter.', quals: ['BEd Primary Education', 'CELTA', 'Enhanced DBS'], tags: ['Grammar', 'Games', 'Ages 7 to 12'], photo: portrait('#C9A26B', '#7E7EA6', '#FFF0AA'), status: 'approved', days: [1, 2, 4], hours: [14, 14.5, 15, 15.5], signedDaysAgo: 120, booked: 63 }),
-  teacher({ id: 't5', name: 'Sophie Marshall', headline: 'Story time English for ages 4 to 7', bio: 'A nursery teacher from Edinburgh. Picture books, puppets and songs for the youngest learners.', quals: ['BA Early Childhood', 'TEFL Level 3', 'Enhanced DBS'], tags: ['Stories', 'Songs', 'Ages 4 to 7'], status: 'approved', days: [2, 3, 5], hours: [8, 8.5, 9, 9.5], signedDaysAgo: 90, booked: 41 }),
-  teacher({ id: 't6', name: 'Daniel Foster', headline: 'Reading and writing for ages 9 to 13', bio: 'I was a Year 5 class teacher for 6 years. I help children read longer texts and write with confidence.', quals: ['PGCE Primary', 'BA English Literature', 'Enhanced DBS'], tags: ['Reading', 'Writing', 'Ages 9 to 13'], photo: portrait('#3B2A20', '#4C3EFE', '#C7C6EC'), status: 'approved', days: [3, 4, 6], hours: [11, 11.5, 12, 17, 17.5], signedDaysAgo: 75, booked: 37 }),
+  teacher({ id: 't1', name: 'Emily Carter', headline: 'Phonics and early readers, ages 4 to 9', bio: 'I taught Reception and Year 1 in Bristol for 8 years. My lessons use songs, stories and games, so young children speak from the first minute.', quals: ['PGCE Primary', 'CELTA', 'Enhanced DBS'], tags: ['Phonics', 'Early readers', 'Ages 4 to 9'], photo: t1Photo, status: 'approved', days: [1, 2, 3, 4, 5], hours: [15, 15.5, 16, 16.5, 17, 17.5], signedDaysAgo: 210, booked: 148 }),
+  teacher({ id: 't2', name: 'James Whitfield', headline: 'Confident speaking for ages 8 to 14', bio: 'A former drama teacher from Leeds. I help quiet children find their voice through role play and short presentations.', quals: ['BA English and Drama', 'TEFL Level 5', 'Enhanced DBS'], tags: ['Speaking', 'Role play', 'Ages 8 to 14'], photo: t2Photo, status: 'approved', days: [1, 3, 5, 6], hours: [9, 9.5, 10, 16, 16.5, 17], signedDaysAgo: 180, booked: 96 }),
+  teacher({ id: 't3', name: 'Charlotte Hughes', headline: 'Exam preparation for teenagers', bio: 'I prepare students for Cambridge exams and school entrance interviews. Clear goals, steady practice and honest feedback.', quals: ['MA Applied Linguistics', 'DELTA', 'Enhanced DBS'], tags: ['Exam preparation', 'Interviews', 'Teenagers'], photo: t3Photo, status: 'approved', days: [2, 4, 6, 0], hours: [10, 10.5, 11, 18, 18.5], signedDaysAgo: 160, booked: 121 }),
+  teacher({ id: 't4', name: 'Oliver Bennett', headline: 'Fun grammar for ages 7 to 12', bio: 'Grammar does not have to be dull. We build sentences with games, puzzles and a lot of laughter.', quals: ['BEd Primary Education', 'CELTA', 'Enhanced DBS'], tags: ['Grammar', 'Games', 'Ages 7 to 12'], photo: t4Photo, status: 'approved', days: [1, 2, 4], hours: [14, 14.5, 15, 15.5], signedDaysAgo: 120, booked: 63 }),
+  teacher({ id: 't5', name: 'Sophie Marshall', headline: 'Story time English for ages 4 to 7', bio: 'A nursery teacher from Edinburgh. Picture books, puppets and songs for the youngest learners.', quals: ['BA Early Childhood', 'TEFL Level 3', 'Enhanced DBS'], tags: ['Stories', 'Songs', 'Ages 4 to 7'], photo: t5Photo, status: 'approved', days: [2, 3, 5], hours: [8, 8.5, 9, 9.5], signedDaysAgo: 90, booked: 41 }),
+  teacher({ id: 't6', name: 'Daniel Foster', headline: 'Reading and writing for ages 9 to 13', bio: 'I was a Year 5 class teacher for 6 years. I help children read longer texts and write with confidence.', quals: ['PGCE Primary', 'BA English Literature', 'Enhanced DBS'], tags: ['Reading', 'Writing', 'Ages 9 to 13'], photo: t6Photo, status: 'approved', days: [3, 4, 6], hours: [11, 11.5, 12, 17, 17.5], signedDaysAgo: 75, booked: 37 }),
   teacher({ id: 't7', name: 'Grace Thornton', headline: 'Phonics and SEND support', bio: 'Special educational needs teacher from Manchester with 5 years in primary schools.', quals: ['PGCE Primary SEND', 'TEFL Level 5'], tags: ['Phonics', 'SEND support'], status: 'pending', days: [1, 3, 5], hours: [15, 15.5, 16], signedDaysAgo: 2 }),
   teacher({ id: 't8', name: 'Henry Wallace', headline: 'Conversation practice for teenagers', bio: 'Secondary school English teacher from Cardiff.', quals: ['BA English', 'PGCE Secondary'], tags: ['Conversation', 'Teenagers'], status: 'pending', days: [2, 4], hours: [17, 17.5, 18], signedDaysAgo: 3 }),
   teacher({ id: 't9', name: 'Isabel Reed', headline: 'English through art for ages 6 to 10', bio: 'Art and English teacher from Brighton.', quals: ['BA Fine Art', 'CELTA'], tags: ['Art', 'Ages 6 to 10'], status: 'pending', days: [1, 2], hours: [10, 10.5], signedDaysAgo: 5, completeness: 67 }),
   teacher({ id: 't10', name: 'Thomas Kerr', headline: 'Primary English tutor', bio: 'Private tutor from Glasgow.', quals: ['BA History'], tags: ['Primary English'], status: 'pending', days: [6, 0], hours: [9, 9.5, 10], signedDaysAgo: 6, completeness: 34 }),
 ];
+
+/** The photo of a teacher in lists that hold only the name, so one person has one face on every page. */
+const PHOTOS = new Map(seedTeachers().map((t) => [t.name, t.photo]));
+export const photoOf = (name: string) => PHOTOS.get(name);
 
 export const seedChildren = (): Child[] => [
   { id: 'c1', name: 'Mateo', age: 7, level: 'Beginner', consentAt: NOW - 40 * DAY, deckIndex: 2 },

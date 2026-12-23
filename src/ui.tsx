@@ -14,7 +14,7 @@ import Spotlight from './design/base/components/Spotlight';
 import { StageBar } from './design/base/components/StageRail';
 import ThemeToggle from './design/base/components/ThemeToggle';
 import type { StatusMap } from './design/base/components/StatusTag';
-import { DOC_KINDS, LESSON_MINUTES, LEVEL_LABEL, TZ, firstName, fmtDate, missingDocs, weeksOf, type Deck, type Recording, type Teacher, type TeacherDoc } from './data';
+import { DOC_KINDS, LESSON_MINUTES, LEVEL_LABEL, TZ, firstName, fmtDate, missingDocs, photoOf, weeksOf, type Deck, type Recording, type Teacher, type TeacherDoc } from './data';
 import { DemoButton } from './demo';
 
 // ---- The way back (B15): a detail page names the page the person came from and returns there ----
@@ -173,7 +173,7 @@ export function Field({ label, hint, required, optional, error, htmlFor, childre
 export function Person({ name, sub, photo }: { name: string; sub?: ReactNode; photo?: string }) {
   return (
     <Flex align="center" gap={10} style={{ minWidth: 0 }}>
-      <PersonAvatar name={name} src={photo} size={32} />
+      <PersonAvatar name={name} src={photo ?? photoOf(name)} size={32} />
       <span style={{ minWidth: 0 }}>
         <Typography.Text strong ellipsis style={{ display: 'block' }}>{name}</Typography.Text>
         {sub ? <Typography.Text type="secondary" ellipsis style={{ display: 'block', fontSize: 13 }}>{sub}</Typography.Text> : null}
@@ -189,7 +189,7 @@ export function RecordingPlayer({ rec }: { rec: Pick<Recording, 'teacher' | 'stu
   return (
     <MediaPlayer ratio={phone ? '4 / 3' : '16 / 9'} duration={rec.minutes * 60} title="Recording of the lesson" badge={`Recorded ${fmtDate(rec.at)}`}>
       <Row gutter={12} style={{ width: '76%' }}>
-        <Col span={12}><MediaFrame ratio="4 / 3" label={`Teacher - ${rec.teacher}`}><PersonAvatar name={rec.teacher} size={56} /></MediaFrame></Col>
+        <Col span={12}><MediaFrame ratio="4 / 3" label={`Teacher - ${rec.teacher}`}><PersonAvatar name={rec.teacher} src={photoOf(rec.teacher)} size={56} /></MediaFrame></Col>
         <Col span={12}><MediaFrame ratio="4 / 3" label={`Student - ${firstName(rec.student)}`}><PersonAvatar name={rec.student} size={56} /></MediaFrame></Col>
       </Row>
     </MediaPlayer>

@@ -50,7 +50,7 @@ export function DemoLoginGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <SignInLayout title="Open the demo" sub="All data in this demo is sample data." picture={{ src: picture, position: '30% center' }}>
+    <SignInLayout title="Open the demo" sub="All data in this demo is sample data. The teachers are shown with stock photos." picture={{ src: picture, position: '30% center' }}>
       <Form form={form} layout="vertical" requiredMark={false} validateTrigger="onSubmit" onFinish={submit}>
         <Form.Item name="email" validateFirst rules={[{ required: true, whitespace: true, message: 'Enter your email address.' }, { type: 'email', transform: (v?: string) => v?.trim(), message: 'Enter an email address, like name@example.com.' }]}
           label={<FieldLabel required hint="Your work email. We send nothing to it.">Email</FieldLabel>}>

@@ -12,7 +12,7 @@ import DetailDrawer from './design/base/components/DetailDrawer';
 import HeaderAction, { HeaderTask } from './design/base/components/HeaderAction';
 import ItemList from './design/base/components/ItemList';
 import UserMenu from './design/base/components/UserMenu';
-import { fmtDateTime, type Notice, type Role } from './data';
+import { fmtDateTime, photoOf, type Notice, type Role } from './data';
 import { DemoDrawer } from './demo';
 import { useMarkSeen, useNewCounts, useStore } from './store';
 import type { From } from './ui';
@@ -169,6 +169,7 @@ export default function Shell() {
             <UserMenu
               name={me.name}
               role={me.sub}
+              avatar={photoOf(me.name)}
               open={acct}
               onOpenChange={setAcct}
               items={[
