@@ -753,12 +753,14 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 }
 .item-list.is-grid { display: grid; grid-template-columns: repeat(var(--item-cols, 3), minmax(0, 1fr)); }
 /* The cards of a row are equally high and each centres its row in that height, so the buttons stand level across the
-   cards. In a narrow card the controls take a line of their own at the bottom. The width of the card decides, not the
-   length of its label: so every card of the row does the same. */
+   cards. In a narrow card the controls take a line of their own at the bottom, sooner when a status stands beside them,
+   so the text keeps its room. The width of the card decides, not the length of its label: so every card of the row does
+   the same. */
 .item-list.is-grid > .item-row { flex-wrap: wrap; height: 100%; box-sizing: border-box; container: item-card / inline-size; }
 .item-list.is-grid > .item-row > .item-row-body { flex: 1 1 96px; }
-@container item-card (width > 300px) { .item-list.is-grid > .item-row:has(> .item-row-action) > .item-row-body { flex-basis: 0; } }
+@container item-card (width > 300px) { .item-list.is-grid > .item-row:has(> .item-row-body + .item-row-action) > .item-row-body { flex-basis: 0; } }
 @container item-card (width <= 300px) { .item-list.is-grid > .item-row > .item-row-action { flex: 1 1 100%; align-self: flex-end; justify-content: flex-end; } }
+@container item-card (width <= 480px) { .item-list.is-grid:has(> .item-row > .item-row-extra + .item-row-action) > .item-row > .item-row-action { flex: 1 1 100%; align-self: flex-end; justify-content: flex-end; } }
 /* Numbered rows (ordered): the chip carries 1, 2, 3. Solid chips (chip="solid"): the tone fills the box. */
 .item-row-icon.is-number { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .item-list.chip-solid .item-row-icon { color: var(--ant-color-bg-container); background: var(--ant-color-text-secondary); }
@@ -927,7 +929,7 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 }
 .media-frame-full.ant-btn { position: absolute; z-index: 2; top: 8px; inset-inline-end: 8px; }
 .media-frame-controls {
-  position: absolute; z-index: 2; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: calc(100% - 20px);
+  position: absolute; z-index: 2; left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px);
   display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 999px;
   background: rgba(0, 0, 0, 0.64); transition: opacity 0.16s ease;
 }
@@ -941,7 +943,7 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
   color: #fff; background: rgba(255, 255, 255, 0.16); border-color: transparent; box-shadow: none; transform: none;
 }
 .media-frame.media-frame.media-frame .media-frame-controls .ant-btn:not(.ant-btn-color-primary):not(.ant-btn-color-dangerous):not(:disabled):hover { color: #fff; background: rgba(255, 255, 255, 0.3); }
-.media-frame.media-frame.media-frame .media-frame-controls .ant-btn:disabled { color: rgba(255, 255, 255, 0.38); background: rgba(255, 255, 255, 0.08); border-color: transparent; box-shadow: none; transform: none; }
+.media-frame.media-frame.media-frame .media-frame-controls .ant-btn.ant-btn:disabled { color: rgba(255, 255, 255, 0.38); background: rgba(255, 255, 255, 0.08); border-color: transparent; box-shadow: none; transform: none; }
 .media-frame.media-frame.media-frame .ant-btn.ant-btn.media-frame-full { color: #fff; background: rgba(0, 0, 0, 0.64); border-color: transparent; box-shadow: none; transform: none; }
 .media-frame.media-frame.media-frame .ant-btn.ant-btn.media-frame-full:hover { color: #fff; background: rgba(0, 0, 0, 0.8); }
 .media-frame.is-full { width: 100vw; height: 100vh; aspect-ratio: auto !important; border-radius: 0; }
@@ -955,7 +957,7 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
   .media-frame-inset { flex-direction: row; }
   .media-frame-inset > * { width: 120px; }
 }
-.media-player > .media-frame-controls { left: 10px; right: 10px; transform: none; max-width: none; border-radius: 14px; padding: 6px 10px; }
+.media-player > .media-frame-controls { left: 10px; right: 10px; transform: none; width: auto; max-width: none; border-radius: 14px; padding: 6px 10px; }
 .media-player-seek.ant-slider { flex: 1 1 120px; min-width: 60px; margin: 0 6px; }
 .media-frame.media-frame .media-player-seek.ant-slider .ant-slider-rail { background: rgba(255, 255, 255, 0.3); }
 .media-frame.media-frame .media-player-seek.ant-slider .ant-slider-track { background: #fff; }
@@ -1019,6 +1021,7 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 /* ---- Choose and confirm (SummaryLayout, UX39): the summary stays in view beside the choices ---- */
 @media (min-width: 992px) {
   .summary-layout-side > * { position: sticky; top: calc(var(--ds-header-h, 60px) + 24px); }
+  .ant-row.summary-layout > .summary-layout-side { align-self: stretch; } /* as tall as the choices, or the summary has no room to stick */
   .ant-row.summary-layout > .ant-col > .ant-card { height: auto; }
 }
 
@@ -1048,6 +1051,8 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 .chat-bubble.is-mine { align-self: flex-end; border-end-start-radius: 16px; border-end-end-radius: 6px; background: var(--ant-color-primary-bg); }
 .chat-meta { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 12px; color: var(--ant-color-text-secondary); }
 .chat-bubble:not(.is-mine) > .chat-meta { justify-content: space-between; }
+/* On the accent tint the muted ink and the link colour are under 4.5:1 with some brands: both take the message's ink. */
+.chat-bubble.is-mine > .chat-meta { color: inherit; --ds-plate-link: currentColor; }
 .chat-meta-icon { display: inline-flex; border-radius: 4px; }
 .chat-meta-icon:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 2px; }
 .chat-meta-action.ant-btn { height: auto; padding: 0; font-size: 12px; }

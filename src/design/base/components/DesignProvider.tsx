@@ -15,7 +15,8 @@ import ExpandToggle from './ExpandToggle';
 // (references/ux-layout.md UX47). DarkIsland.tsx uses it; its --ds-* variables sit on the class ds-dark.
 // App-wide antd defaults live here too, so no page repeats them: dialogs open in the middle of the screen (UX34) and
 // a table row's details open from a chevron, not a plus (UX24). While a stage of the page is full screen, dialogs, side
-// panels, menus and messages open inside it (UX42): the browser shows nothing else.
+// panels, menus and messages open inside it (UX42): the browser shows nothing else. A side panel that is open when full
+// screen ends moves back to the page and is built again, so keep what people type in it in the page's state.
 
 const STORAGE_KEY = 'ui-theme-mode';
 const VARS_ID = 'ds-design-vars';

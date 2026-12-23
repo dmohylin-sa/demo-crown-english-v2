@@ -43,9 +43,7 @@
 .screen-mock-bar span { margin-inline-start: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .screen-mock-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--ant-color-text-secondary); padding: 12px; }
 .stage-btn { display: inline-flex; flex: none; }
-/* Finding for the design layer: the controls bar is centred with left: 50%, so its shrink-to-fit width is half the
-   stage, and on a phone its buttons are squeezed. Until the base fixes it, the bar takes the width of its content. */
-.media-frame:not(.media-player) > .media-frame-controls { width: max-content; }
+/* On a very narrow phone (320 px) the label of the last button would break and the bar would grow over the slide. */
 .media-frame > .media-frame-controls > .ant-btn { flex: none; }
 
 /* The first slide on a lesson card, tinted by level, so the levels read apart in the library */
