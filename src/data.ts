@@ -264,6 +264,8 @@ export const seedTeachers = (): Teacher[] => [
 /** The photo of a teacher in lists that hold only the name, so one person has one face on every page. */
 const PHOTOS = new Map(seedTeachers().map((t) => [t.name, t.photo]));
 export const photoOf = (name: string) => PHOTOS.get(name);
+/** A teacher who signs up in the demo is not in the seed: their photo joins the list when the application is sent. */
+export const rememberPhoto = (name: string, photo?: string) => { PHOTOS.set(name, photo); };
 
 export const seedChildren = (): Child[] => [
   { id: 'c1', name: 'Mateo', age: 7, level: 'Beginner', consentAt: NOW - 40 * DAY, deckIndex: 2 },
@@ -365,11 +367,12 @@ export const seedRecordings = (): Recording[] => {
   return [...rows, ...gone];
 };
 
+/** Each report names the teacher, the student and the lesson of its recording above. */
 export const seedIncidents = (): Incident[] => [
-  { id: 'INC-104', lesson: 'L-7296', teacher: 'Emily Carter', student: 'Lea Dubois', category: 'Safeguarding concern', notes: 'An adult off camera spoke sharply to the child several times. The child became quiet and stopped answering.', at: NOW - 20 * HOUR, status: 'new', recordingId: 'REC-2038', threadId: 'th5' },
-  { id: 'INC-103', lesson: 'L-7289', teacher: 'James Whitfield', student: 'Chiara Romano', category: 'Technical issue', notes: 'The student lost sound 3 times. We finished 8 minutes early.', at: NOW - 2 * DAY, status: 'pending', recordingId: 'REC-2039' },
-  { id: 'INC-102', lesson: 'L-7275', teacher: 'Emily Carter', student: 'Jakub Kowalski', category: 'Inappropriate behaviour', notes: 'The parent asked me to accept payment outside the platform during the lesson.', at: NOW - 3 * DAY, status: 'escalated', recordingId: 'REC-2037', threadId: 'th6' },
-  { id: 'INC-101', lesson: 'L-7240', teacher: 'Emily Carter', student: 'Noor Al-Sayed', category: 'Technical issue', notes: 'The camera of the student stayed dark for the whole lesson.', at: NOW - 8 * DAY, status: 'resolved', recordingId: 'REC-2036' },
+  { id: 'INC-104', lesson: 'L-7289', teacher: 'Emily Carter', student: 'Lea Dubois', category: 'Safeguarding concern', notes: 'An adult off camera spoke sharply to the child several times. The child became quiet and stopped answering.', at: NOW - 20 * HOUR, status: 'new', recordingId: 'REC-2038', threadId: 'th5' },
+  { id: 'INC-103', lesson: 'L-7296', teacher: 'James Whitfield', student: 'Haruto Tanaka', category: 'Technical issue', notes: 'The student lost sound 3 times. We finished 8 minutes early.', at: NOW - 2 * DAY, status: 'pending', recordingId: 'REC-2039' },
+  { id: 'INC-102', lesson: 'L-7282', teacher: 'Emily Carter', student: 'Jakub Kowalski', category: 'Inappropriate behaviour', notes: 'The parent asked me to accept payment outside the platform during the lesson.', at: NOW - 3 * DAY, status: 'escalated', recordingId: 'REC-2037', threadId: 'th6' },
+  { id: 'INC-101', lesson: 'L-7268', teacher: 'Emily Carter', student: 'Emil Lindqvist', category: 'Technical issue', notes: 'The camera of the student stayed dark for the whole lesson.', at: NOW - 6 * DAY, status: 'resolved', recordingId: 'REC-2035' },
 ];
 
 export const seedUsers = (): UserRow[] => {

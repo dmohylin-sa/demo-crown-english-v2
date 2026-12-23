@@ -353,6 +353,8 @@
   box-shadow: var(--ds-f2-tab-line), var(--ds-f2-sh-xs);
 }
 :root[data-design-style="flat-2"] .ant-segmented .ant-segmented-item-selected { font-weight: 600; }
+/* An item that is off is the secondary ink (UX33): on the pale track the plate alone does not tell it from the one that is on. */
+:root[data-design-style="flat-2"] :is(.ant-segmented .ant-segmented-item:not(.ant-segmented-item-selected, .ant-segmented-item-disabled), .ant-tabs .ant-tabs-tab:not(.ant-tabs-tab-active, .ant-tabs-tab-disabled) .ant-tabs-tab-btn) { color: var(--ant-color-text-secondary); }
 @media (hover: hover) {
   /* an idle segment takes half the plate: white is the item that is on (S13) */
   :root[data-design-style="flat-2"] .ant-segmented .ant-segmented-item:not(.ant-segmented-item-selected):not(.ant-segmented-item-disabled):hover {

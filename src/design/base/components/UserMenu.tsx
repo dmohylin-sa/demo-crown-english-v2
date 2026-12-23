@@ -79,7 +79,7 @@ export default function UserMenu({ name, role, email, initials, avatar, items = 
     <ResponsiveMenu menu={{ items: menuItems, className: 'user-menu-list' }} title="Account" open={open} onOpenChange={onOpenChange}>
       <Button type="text" shape="circle" className="user-menu-trigger header-icon" aria-label={`Account menu: ${name}`} loading={loading}>
         {loading ? null : (
-          <Avatar size={30} src={avatar} className="user-menu-avatar">
+          <Avatar size={30} src={avatar} alt="" className="user-menu-avatar">
             {initials ?? initialsOf(name)}
           </Avatar>
         )}

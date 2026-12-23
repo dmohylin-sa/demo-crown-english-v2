@@ -19,7 +19,7 @@ import ThemeToggle from '../design/base/components/ThemeToggle';
 import Zone from '../design/base/components/Zone';
 import { useDesign } from '../design/base/components/DesignProvider';
 import signInPicture from '../assets/signin.jpg';
-import { ADMIN, DEMO_PASSWORD, DOC_KINDS, ME_TEACHER, NOW, PARENT, SAMPLE_PHOTO, emailOf } from '../data';
+import { ADMIN, DEMO_PASSWORD, DOC_KINDS, ME_TEACHER, NOW, PARENT, SAMPLE_PHOTO, rememberPhoto, emailOf } from '../data';
 import { DemoButton } from '../demo';
 import { NEW_APPLICATION, useStore, type Application } from '../store';
 import { DOC_ICON, DOC_STATUS, Field, PublicFrame, usePhone } from '../ui';
@@ -324,6 +324,7 @@ export function Onboarding() {
     else goTo(a.step + 1);
   };
   const send = () => {
+    rememberPhoto(a.name.trim(), a.photo || undefined);
     set((st) => ({
       ...st,
       application: { ...a, submitted: true },

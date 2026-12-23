@@ -231,11 +231,13 @@ function renderFilter(f: FilterDef, inDrawer: boolean): ReactNode {
   const name = inDrawer ? undefined : <span className="filter-bar-name">{f.label}</span>;
   // A phrase of two words or more names the filter by itself; "All" or "Any" does not.
   const phrase = 'allLabel' in f && /\S\s+\S/.test(f.allLabel ?? '');
+  // The spoken name holds the words on the screen, so voice control finds the filter by what people read.
+  const spoken = phrase && 'allLabel' in f && !isFilterActive(f) ? `${f.label}: ${f.allLabel}` : f.label;
   switch (f.kind) {
     case 'select':
       return (
         <Select
-          aria-label={f.label}
+          aria-label={spoken}
           prefix={phrase ? undefined : name}
           allowClear
           virtual={false}
@@ -251,7 +253,7 @@ function renderFilter(f: FilterDef, inDrawer: boolean): ReactNode {
       return (
         <Select
           mode="multiple"
-          aria-label={f.label}
+          aria-label={spoken}
           prefix={phrase ? undefined : name}
           allowClear
           maxCount={f.max}

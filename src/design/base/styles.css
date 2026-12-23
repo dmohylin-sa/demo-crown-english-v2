@@ -10,7 +10,8 @@
      header  .header-tools .header-icon .header-status-dot .user-menu-avatar .user-menu-head (UX27)
              .header-tasks .header-task (the role's main task, UX27) .user-menu-list .user-menu-id
      blocks  .hero .eyebrow .section-title .section-desc .icon-chip .avatar-initials
-     home    .spotlight (.is-dark .is-plain .has-aside .has-facts .has-picture) .spotlight-title .spotlight-aside
+     home    .spotlight (.is-dark .is-plain .has-aside .has-picture) .spotlight-title .spotlight-aside
+             .spotlight-row .spotlight-numbers
              (UX47: the one anchor of a home); .ds-dark (a dark block on a light page: the dark --ds-* variables,
              written by DesignProvider); .signin .signin-card .signin-picture .brand-art (the sign-in screen)
      data    .metric-card .metric-label .metric-value .metric-sub .metric-chip .rail* .bar-list-bar
@@ -622,7 +623,11 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
 
 /* ---- Filter bar (FilterBar, UX10): search, the filters at fixed widths, "Clear filters", list tools right ---- */
 .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+/* One row on a tablet and up: the search shrinks to make room, nothing drops to a second line. */
+@media (min-width: 768px) { .filter-bar { flex-wrap: nowrap; } }
 .filter-bar-item { display: inline-flex; flex: none; }
+/* A phrase in an empty filter is its name, not a hint: the ink of a name. */
+.filter-bar-item .ant-select:not(:has(.ant-select-prefix)) .ant-select-placeholder { color: var(--ant-color-text-secondary); }
 .filter-bar-name { font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--ant-color-text-secondary); }
 /* The name of a date range stands before it (its own two placeholders fill the field), nearer to it than its neighbour. */
 .filter-bar-dates { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: 8px; }
@@ -668,15 +673,15 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
 .entity-card-actions:only-child { flex: 1 1 auto; } /* no note: the controls own the row (a full-width input fits) */
 /* Two buttons share the footer's width, half each, so they start and end on the same lines in every card of the row (UX20).
    In a narrow card they stand under each other at full width, in all cards alike, as on a phone; a label that is longer
-   than half moves to a line of its own. A link beside a button keeps its own width, and in a wide card (over 640 px) both
+   than half moves to a line of its own. A link or an icon-only button beside a button keeps its own width, and in a wide card (over 640 px) both
    buttons do: a bar of 400 px is no button. */
 @media (min-width: 641px) {
   .entity-card-footer { container: card-footer / inline-size; }
   @container card-footer (max-width: 640px) {
-    .entity-card-actions:has(> .ant-btn:first-child + .ant-btn:last-child):not(:has(> .ant-btn-variant-link)) { flex: 1 1 100%; }
-    .entity-card-actions:has(> .ant-btn:first-child + .ant-btn:last-child):not(:has(> .ant-btn-variant-link)) > .ant-btn { flex: 1 1 calc(50% - 5px); min-width: max-content; padding-inline: 8px; }
+    .entity-card-actions:has(> .ant-btn:first-child + .ant-btn:last-child):not(:has(> :is(.ant-btn-variant-link, .ant-btn-icon-only))) { flex: 1 1 100%; }
+    .entity-card-actions:has(> .ant-btn:first-child + .ant-btn:last-child):not(:has(> :is(.ant-btn-variant-link, .ant-btn-icon-only))) > .ant-btn { flex: 1 1 calc(50% - 5px); min-width: max-content; padding-inline: 8px; }
   }
-  @container card-footer (max-width: 290px) { .entity-card-actions:has(> .ant-btn:first-child + .ant-btn:last-child):not(:has(> .ant-btn-variant-link)) > .ant-btn { flex-basis: 100%; } }
+  @container card-footer (max-width: 290px) { .entity-card-actions:has(> .ant-btn:first-child + .ant-btn:last-child):not(:has(> :is(.ant-btn-variant-link, .ant-btn-icon-only))) > .ant-btn { flex-basis: 100%; } }
 }
 
 /* With a picture (cover), the name and the status sit under it (UX41). */
