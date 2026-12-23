@@ -27,21 +27,34 @@ import {
   until, type Deck, type Lesson, type Level, type Payout,
 } from '../data';
 import { newMessageIn, pendingPayout, threadsOf, uid, useStore, type ReportDraft } from '../store';
-import { DeckPreview, EmptyList, Field, HomeTop, LESSON_STATUS, PAYOUT_STATUS, Person, PhoneRows, selectFilter, useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery, type Waiting } from '../ui';
+import { DeckPreview, EmptyList, Field, HomeTop, LESSON_STATUS, ListCard, PAYOUT_STATUS, Person, PhoneRows, selectFilter, useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery, type Waiting } from '../ui';
 
 const MIN = 60_000;
+
+/** The periods of the upcoming lessons, and what the list says when a period has none. */
+const PERIODS = [
+  { key: 'all', label: 'All', empty: 'No lessons booked yet. Parents book your free times from your profile.' },
+  { key: 'today', label: 'Today', empty: 'No lessons left today.' },
+  { key: 'week', label: 'Next 7 days', empty: 'No lessons in the next 7 days.' },
+];
 
 export function TeacherDashboard() {
   const { s, startClass } = useStore();
   const { message } = AntApp.useApp();
   const navigate = useNavigate();
   const goTo = useOpen('Dashboard', '/teacher');
+  const q = useQuery();
   const now = useNow();
   const phone = usePhone();
   const [preview, setPreview] = useState<Deck | null>(null);
   const upcoming = s.lessons.filter((l) => l.teacherId === ME_TEACHER && l.status === 'booked').sort((a, b) => a.start - b.start);
   const next = upcoming[0];
-  const today = upcoming.filter((l) => new Date(l.start).toDateString() === new Date(now).toDateString()).length;
+  const isToday = (l: Lesson) => new Date(l.start).toDateString() === new Date(now).toDateString();
+  const today = upcoming.filter(isToday).length;
+  // The tabs cut only the list: the spotlight and the numbers always count every lesson.
+  const period = PERIODS.find((p) => p.key === q.get('when')) ?? PERIODS[0];
+  const weekEnd = new Date(now).setHours(7 * 24, 0, 0, 0);
+  const rows = period.key === 'today' ? upcoming.filter(isToday) : period.key === 'week' ? upcoming.filter((l) => l.start < weekEnd) : upcoming;
   const payout = pendingPayout(s);
   const deckOf = (l: Lesson) => s.decks.find((d) => d.id === l.deckId);
   const isLive = (l: Lesson) => s.classroom?.lessonId === l.id;
@@ -103,18 +116,27 @@ export function TeacherDashboard() {
           { label: 'Lessons left today', value: today, note: fmtDate(now) },
           { label: 'Pending payout', value: gbp(payout.amount), note: `From ${payout.lessons} ${payout.lessons === 1 ? 'lesson' : 'lessons'}` },
         ]} />
-      <TableCard title={<IconTitle icon={<CalendarOutlined />}>Upcoming lessons</IconTitle>} note="Times are in your own time zone. The classroom opens 5 minutes before each lesson.">
+      {/* The table stands under other blocks of the home, so it takes its natural height and the page scrolls as one. */}
+      <TableCard
+        fill={false}
+        title={<IconTitle icon={<CalendarOutlined />}>Upcoming lessons</IconTitle>}
+        note="Times are in your own time zone. The classroom opens 5 minutes before each lesson."
+        tabList={PERIODS.map(({ key, label }) => ({ key, label }))}
+        activeTabKey={period.key}
+        onTabChange={(k) => q.set({ when: k === 'all' ? undefined : k })}
+        // A title above tabs: antd leaves its space over the title, and the tabs need it between the two.
+        styles={{ title: { paddingBlock: '0 16px' } }}
+      >
         {(scroll) => (phone ? (
           <PhoneRows
-            total={`${upcoming.length} ${upcoming.length === 1 ? 'lesson' : 'lessons'}`}
-            empty="No lessons booked yet. Parents book your free times from your profile."
-            items={upcoming.map((l) => {
-              // The next lesson is started from the spotlight (UX47): its button is there once.
+            total={`${rows.length} ${rows.length === 1 ? 'lesson' : 'lessons'}`}
+            empty={period.empty}
+            items={rows.map((l) => {
               const ready = isOpen(l);
               return {
                 key: l.id, lead: <PersonAvatar name={l.student} size={32} />, title: l.student, meta: `${fmtDateTime(l.start)} - ${deckOf(l)?.title ?? 'Lesson'}`,
-                extra: ready ? (l === next ? <span className="key-fact">Open now</span> : undefined) : <span className="key-fact">Opens {fmtTime(l.start - 5 * MIN)}</span>,
-                action: ready && l !== next ? <Button icon={<VideoCameraOutlined />} onClick={() => open(l)}>{isLive(l) ? 'Return to class' : 'Start class'}</Button> : undefined,
+                extra: ready ? undefined : <span className="key-fact">Opens {fmtTime(l.start - 5 * MIN)}</span>,
+                action: ready ? <Button icon={<VideoCameraOutlined />} onClick={() => open(l)}>{isLive(l) ? 'Return to class' : 'Start class'}</Button> : undefined,
               };
             })}
           />
@@ -123,8 +145,8 @@ export function TeacherDashboard() {
             rowKey="id"
             scroll={scroll}
             pagination={{ pageSize: 20, showSizeChanger: false, showTotal: (n) => `${n} ${n === 1 ? 'lesson' : 'lessons'}` }}
-            dataSource={upcoming}
-            locale={{ emptyText: 'No lessons booked yet. Parents book your free times from your profile.' }}
+            dataSource={rows}
+            locale={{ emptyText: period.empty }}
             columns={[
               { title: 'Student', dataIndex: 'student', width: 240, render: (v: string) => <Person name={v} /> },
               { title: 'When', dataIndex: 'start', width: 190, sorter: (a, b) => a.start - b.start, render: (v: number) => fmtDateTime(v) },
@@ -133,7 +155,6 @@ export function TeacherDashboard() {
                 title: 'Classroom', key: 'act', width: 190,
                 render: (_, l) => {
                   if (!isOpen(l)) return <Typography.Text type="secondary">Opens {fmtDateTime(l.start - 5 * MIN)}</Typography.Text>;
-                  if (l === next) return <Typography.Text strong>Open now</Typography.Text>;
                   return <Button icon={<VideoCameraOutlined />} onClick={() => open(l)}>{isLive(l) ? 'Return to class' : 'Start class'}</Button>;
                 },
               },
@@ -162,7 +183,7 @@ export function Completed() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Completed lessons" sub="Your lesson history. A lesson counts for payout when it is Completed or No-show." />
-      <TableCard
+      <ListCard
         title={<IconTitle icon={<HistoryOutlined />}>History</IconTitle>}
         toolbar={
           <FilterBar
@@ -198,11 +219,11 @@ export function Completed() {
               { title: 'Student', dataIndex: 'student', width: 240, render: (v: string) => <Person name={v} /> },
               { title: 'Duration', dataIndex: 'minutes', width: 120, responsive: ['md'], sorter: (a, b) => (a.minutes ?? 0) - (b.minutes ?? 0), render: (v?: number) => (v ? `${v} min` : '-') },
               { title: 'Status', dataIndex: 'status', width: 130, render: (v: string) => <StatusTag status={v} map={LESSON_STATUS} /> },
-              { title: 'Report', key: 'act', width: 150, responsive: ['md'], render: (_, l) => <Button type="link" style={{ paddingInline: 0 }} onClick={(e) => { e.stopPropagation(); open(`/teacher/report/${l.id}`); }}>{s.reportDrafts[l.id] ? 'Continue report' : 'Report lesson'}</Button> },
+              { title: 'Report', key: 'act', width: 190, responsive: ['md'], render: (_, l) => <Button icon={<FileTextOutlined />} onClick={(e) => { e.stopPropagation(); open(`/teacher/report/${l.id}`); }} onKeyDown={(e) => e.stopPropagation()}>{s.reportDrafts[l.id] ? 'Continue report' : 'Report lesson'}</Button> },
             ]}
           />
         ))}
-      </TableCard>
+      </ListCard>
       <DetailDrawer open={!!row} onClose={() => setRow(null)} title={row ? `Lesson with ${row.student}` : ''} subtitle={row ? fmtDateTime(row.start) : undefined}
         status={row ? <StatusTag status={row.status} map={LESSON_STATUS} /> : undefined}
         actions={row ? [{ key: 'report', label: s.reportDrafts[row.id] ? 'Continue report' : 'Report lesson', icon: <FileTextOutlined />, onClick: () => open(`/teacher/report/${row.id}`) }] : undefined}>
@@ -233,7 +254,7 @@ export function Roster() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Students" sub="Every child who has a lesson with you. Open a row to see the profile." />
-      <TableCard
+      <ListCard
         title={<IconTitle icon={<UserOutlined />}>Student roster</IconTitle>}
         toolbar={
           <FilterBar
@@ -270,12 +291,12 @@ export function Roster() {
             ]}
           />
         ))}
-      </TableCard>
+      </ListCard>
       <DetailDrawer open={!!open} onClose={() => setOpen(null)} title={open?.name ?? ''} subtitle={open ? `${open.age} years - ${LEVEL_LABEL[open.level]}` : undefined}>
         {open ? (
           <>
             <Zone title="Profile" icon={<UserOutlined />}>
-              <FactList items={[
+              <FactList layout="above" columns={2} items={[
                 { label: 'Age', value: `${open.age} years` },
                 { label: 'English level', value: LEVEL_LABEL[open.level] },
                 { label: 'Parent', value: open.parent },
@@ -367,7 +388,7 @@ export function Earnings() {
     }, 800);
   };
   const ALL_RULES = [
-    { key: 'rate', icon: <PercentageOutlined />, title: <>You earn <strong>{gbp(rate)}</strong> for each lesson. Crown English keeps a commission of <strong>{s.commission}%</strong> at the moment of payment.</> },
+    { key: 'rate', icon: <PercentageOutlined />, title: <>You receive <strong>{gbp(rate)}</strong> for each lesson. The <strong>{s.commission}%</strong> commission of Crown English is already taken out.</> },
     { key: 'hold', icon: <SafetyOutlined />, title: <>Your share is held until the lesson is <strong>Completed</strong> or <strong>No-show</strong>.</> },
     { key: 'weekly', icon: <CalendarOutlined />, title: <>Payouts go out <strong>weekly</strong> when you earned <strong>{gbp(20)}</strong> or more.</> },
     { key: 'carry', icon: <WalletOutlined />, title: <>A balance under <strong>{gbp(20)}</strong> carries over to the next week.</> },
@@ -391,9 +412,9 @@ export function Earnings() {
         <Col xs={24} sm={12} xl={6}><MetricCard label="Pending payout" value={gbp(pending)} sub={`From ${waitingLessons} ${waitingLessons === 1 ? 'lesson' : 'lessons'}`} tone="primary" icon={<HourglassOutlined />} /></Col>
         <Col xs={24} sm={12} xl={6}><MetricCard label="Next payout" value={fmtDate(nextPayout).split(' ').slice(1).join(' ')} sub="Payouts go out weekly" icon={<CalendarOutlined />} /></Col>
         <Col xs={24} sm={12} xl={6}><MetricCard label="Total earned to date" value={gbp(paid + pending)} sub="After the commission" icon={<DollarOutlined />} /></Col>
-        <Col xs={24} sm={12} xl={6}><MetricCard label="You earn per lesson" value={gbp(rate)} sub={`Crown English keeps ${s.commission}%`} icon={<PercentageOutlined />} /></Col>
+        <Col xs={24} sm={12} xl={6}><MetricCard label="You earn per lesson" value={gbp(rate)} sub={`After the ${s.commission}% commission`} icon={<PercentageOutlined />} /></Col>
       </Row>
-      <TableCard
+      <ListCard
         title={<IconTitle icon={<BankOutlined />}>Payout history</IconTitle>}
         note="Amounts in pounds sterling (GBP)."
         toolbar={
@@ -427,7 +448,7 @@ export function Earnings() {
             ]}
           />
         ))}
-      </TableCard>
+      </ListCard>
       <Modal title="Payout rules" open={rules} onCancel={() => setRules(false)} footer={<Button onClick={() => setRules(false)}>Close</Button>}>
         <ItemList label="Payout rules" variant="cards" items={ALL_RULES} />
       </Modal>

@@ -23,7 +23,6 @@ import StatusTag from '../design/base/components/StatusTag';
 import StepFlow from '../design/base/components/StepFlow';
 import SuccessArt from '../design/base/components/SuccessArt';
 import SummaryLayout from '../design/base/components/SummaryLayout';
-import TableCard from '../design/base/components/TableCard';
 import Zone, { IconTitle } from '../design/base/components/Zone';
 import {
   LESSON_MINUTES, LEVELS, LEVEL_LABEL, PACKAGES, PARENT, PLANS, TZ, atWhen, firstName, fmtDate, fmtDateTime, fmtTime, gbp, pictureOf, until,
@@ -31,7 +30,7 @@ import {
 } from '../data';
 import { newMessageIn, threadsOf, uid, useStore } from '../store';
 import {
-  AGE_STATUS, EmptyList, Field, HomeTop, PhoneRows, PublicFrame, RecordingPlayer, SlotPicker, TXN_STATUS, VERIFIED, selectFilter,
+  AGE_STATUS, EmptyList, Field, HomeTop, ListCard, PhoneRows, PublicFrame, RecordingPlayer, SlotPicker, TXN_STATUS, VERIFIED, selectFilter,
   useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery, type From, type Waiting,
 } from '../ui';
 
@@ -389,50 +388,52 @@ export function TeacherProfile() {
     <Flex vertical gap={24}>
       <PageHead back={{ label: from.label, onClick: from.back }} title={teacher.name} status={<StatusTag status="verified" map={VERIFIED} />} sub={teacher.headline}
         action={<Button icon={<MessageOutlined />} onClick={openThread}>Message {firstName(teacher.name)}</Button>} />
-      <SummaryLayout
-        summary={
-          <Card title="Your booking">
-            <Flex vertical gap={16}>
-              {pick !== null ? (
-                <FactList items={[
-                  { label: 'Teacher', value: teacher.name },
-                  { label: 'Date', value: fmtDate(pick) },
-                  { label: 'Time', value: `${fmtTime(pick)}, ${LESSON_MINUTES} minutes` },
-                ]} />
-              ) : <Typography.Text type="secondary">Choose a free time. It appears here before you confirm.</Typography.Text>}
-              <Field label="Child" required hint="The lesson matches their level.">
-                <Select style={{ width: '100%' }} value={child.id} onChange={(v) => set((st) => ({ ...st, childId: v }))} options={s.children.map((c) => ({ value: c.id, label: `${c.name}, ${c.age} - ${LEVEL_LABEL[c.level]}` }))} />
-              </Field>
-              <Typography.Text type="secondary">
-                {hasCredit
-                  ? <>This booking uses <strong>1 of your {s.credits}</strong> lesson {s.credits === 1 ? 'credit' : 'credits'}. We email you the confirmation and notify the teacher.</>
-                  : <>You have <strong>no lesson credit</strong>. Next you choose a package and pay. We book this time when the payment succeeds.</>}
-              </Typography.Text>
-              <Button type="primary" block disabled={pick === null} icon={hasCredit ? undefined : <CreditCardOutlined />} onClick={confirm}>{hasCredit ? 'Confirm booking' : 'Continue to packages'}</Button>
-            </Flex>
-          </Card>
-        }
-      >
-        <Flex vertical gap={gap}>
-          <Card>
-            <Zone title="About" icon={<TeamOutlined />}>
-              <Flex gap={16} align="flex-start" wrap>
-                <div style={{ width: 132, flex: 'none' }}><Picture name={teacher.name} src={teacher.photo} ratio="1 / 1" className="is-rounded" /></div>
-                <Flex vertical gap={10} style={{ flex: '1 1 260px', minWidth: 0 }}>
+      <Flex vertical gap={gap}>
+        <Card>
+          <Flex gap={16} align="flex-start" wrap>
+            <div style={{ width: 200, flex: 'none' }}><Picture name={teacher.name} src={teacher.photo} ratio="1 / 1" className="is-rounded" /></div>
+            <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+              <Zone title="About" icon={<TeamOutlined />}>
+                <Flex vertical gap={10}>
                   <Typography.Paragraph style={{ maxWidth: '75ch', margin: 0 }}>{teacher.bio}</Typography.Paragraph>
                   <span className="key-fact"><TrophyOutlined /> <strong>{teacher.booked}</strong> lessons taught on Crown English</span>
                 </Flex>
+              </Zone>
+              <Zone title="Qualifications" icon={<SafetyCertificateOutlined />}>
+                <div className="tag-row">{teacher.quals.map((q) => <Tag key={q}>{q}</Tag>)}</div>
+              </Zone>
+            </div>
+          </Flex>
+        </Card>
+        <SummaryLayout
+          summary={
+            <Card title="Your booking">
+              <Flex vertical gap={16}>
+                {pick !== null ? (
+                  <FactList items={[
+                    { label: 'Teacher', value: teacher.name },
+                    { label: 'Date', value: fmtDate(pick) },
+                    { label: 'Time', value: `${fmtTime(pick)}, ${LESSON_MINUTES} minutes` },
+                  ]} />
+                ) : <Typography.Text type="secondary">Choose a free time. It appears here before you confirm.</Typography.Text>}
+                <Field label="Child" required hint="The lesson matches their level.">
+                  <Select style={{ width: '100%' }} value={child.id} onChange={(v) => set((st) => ({ ...st, childId: v }))} options={s.children.map((c) => ({ value: c.id, label: `${c.name}, ${c.age} - ${LEVEL_LABEL[c.level]}` }))} />
+                </Field>
+                <Typography.Text type="secondary">
+                  {hasCredit
+                    ? <>This booking uses <strong>1 of your {s.credits}</strong> lesson {s.credits === 1 ? 'credit' : 'credits'}. We email you the confirmation and notify the teacher.</>
+                    : <>You have <strong>no lesson credit</strong>. Next you choose a package and pay. We book this time when the payment succeeds.</>}
+                </Typography.Text>
+                <Button type="primary" block disabled={pick === null} icon={hasCredit ? undefined : <CreditCardOutlined />} onClick={confirm}>{hasCredit ? 'Confirm booking' : 'Continue to packages'}</Button>
               </Flex>
-            </Zone>
-            <Zone title="Qualifications" icon={<SafetyCertificateOutlined />}>
-              <div className="tag-row">{teacher.quals.map((q) => <Tag key={q}>{q}</Tag>)}</div>
-            </Zone>
-          </Card>
+            </Card>
+          }
+        >
           <Card title={<IconTitle icon={<CalendarOutlined />}>Free times</IconTitle>}>
             <SlotPicker teacher={teacher} taken={taken} value={pick} onChange={setPick} />
           </Card>
-        </Flex>
-      </SummaryLayout>
+        </SummaryLayout>
+      </Flex>
     </Flex>
   );
 }
@@ -638,7 +639,7 @@ export function Payments() {
         <Col xs={24} sm={12} lg={8}><MetricCard label="Lessons purchased" value={bought} sub="From all paid transactions" icon={<CreditCardOutlined />} /></Col>
         <Col xs={24} sm={12} lg={8}><MetricCard label="Lessons used or booked" value={Math.max(0, bought - s.credits)} sub="Completed, no-show and booked lessons" icon={<CalendarOutlined />} /></Col>
       </Row>
-      <TableCard
+      <ListCard
         title={<IconTitle icon={<CreditCardOutlined />}>Transactions</IconTitle>}
         note="Amounts in pounds sterling (GBP), VAT included."
         toolbar={
@@ -685,7 +686,7 @@ export function Payments() {
             ]}
           />
         ))}
-      </TableCard>
+      </ListCard>
       <Modal
         title={doc ? `${doc.kind} ${doc.t.id}` : ''}
         open={!!doc}
