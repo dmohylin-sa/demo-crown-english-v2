@@ -36,7 +36,7 @@ export function StudentHome() {
       key: next.id, icon: <VideoCameraOutlined />, tone: 'primary', story: 'WBS 60, Join Live Classroom; WBS 70, Automated Lesson Progression (the title of the next lesson)',
       headline: live ? `Hello, ${me.name}! Your teacher is in the classroom` : `Hello, ${me.name}! Your lesson ${until(next.start, now).toLowerCase()}`,
       detail: `${deck?.title ?? 'English'} with ${teacher.name}, ${atWhen(next.start, now)}.${open ? '' : ` The classroom opens ${atWhen(opens, now)}.`}`,
-      picture: pictureOf(deck),
+      picture: pictureOf(teacher, child.name),
       button: { label: 'Join class', icon: <VideoCameraOutlined />, disabled: !open, onClick: () => navigate(`/student/check?lesson=${next.id}`) },
     });
   }

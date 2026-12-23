@@ -18,7 +18,9 @@ import FactList from './FactList';
 //              a comparison (last year) is tone="default". A split by status keeps its status tones, so it is a chart
 //              of its own further down, never here: one status has one colour on the whole page (UX30).
 //     facts    2 or 3 numbers, when it has none (a FactList with the style's tile numbers)
-//     picture  a wide picture, for a consumer role (a student, a guest, a buyer)
+//     picture  a wide picture, for a consumer role (a student, a guest, a buyer): the product in use by this person,
+//              never the topic of a record or a pretty view (UX41). Keep its subject right of the middle: the left third
+//              fades into the block, a tablet crops the sides, a phone shows it whole on top (about 2:1)
 //   With none of them the button moves to the right of the text (UX35).
 // - When nothing waits, the title says so ("Nothing waits for you today") and the button is the next useful thing.
 // - The look is the style's: a dark block on a light page (Default, Flat, Flat 2.0), or the style's own loud block.

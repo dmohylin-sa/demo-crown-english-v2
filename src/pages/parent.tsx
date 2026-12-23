@@ -186,7 +186,7 @@ export function ParentDashboard() {
       story: 'WBS 28, Profile Selection Gate; WBS 50, Request Lesson Reschedule (the lessons on the dashboard); WBS 60, Join Live Classroom',
       headline: `${kid}'s lesson ${until(next.start, now).toLowerCase()}`,
       detail: `${deck?.title ?? 'English'} with ${nameOf(next.teacherId)}, ${atWhen(next.start, now)}.`,
-      picture: pictureOf(deck),
+      picture: pictureOf(s.teachers.find((t) => t.id === next.teacherId), kid),
       button: soon
         ? { label: `Join as ${kid}`, icon: <VideoCameraOutlined />, onClick: () => { set((st) => ({ ...st, childId: next.childId ?? st.childId, role: 'student' })); navigate('/student'); } }
         : { label: `Message ${firstName(nameOf(next.teacherId))}`, icon: <MessageOutlined />, onClick: () => navigate(`/parent/messages?t=${threadWith(next.teacherId)}`) },

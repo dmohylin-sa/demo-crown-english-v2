@@ -8,10 +8,10 @@ import BrandArt from './BrandArt';
 // picture. On a phone the form stands alone.
 // - The product's logo and name come from the brand (UX8); the form is the children, its one submit is size="large"
 //   and full width (UX22), its fields are FieldLabel fields (UX21, UX31).
-// - Picture, in this order: the client's own material; a royalty-free photo of the client's world (note its source and
-//   licence in the app's README); none, and BrandArt draws one in the brand's colours. Import it from src/assets/, not
-//   from public/, so it stays inside the one-file build. No text in the picture, and never a stock face shown as if it
-//   were the client's own staff or customer.
+// - Picture: the client's business, seen at a glance; UX41 says what passes and where to take it from. With none,
+//   BrandArt draws one in the brand's colours. Import it from src/assets/, not from public/, so it stays inside the
+//   one-file build. No text in the picture, and never a stock face shown as if it were the client's own staff or
+//   customer.
 //
 //   import photo from './assets/signin.jpg';
 //   <SignInLayout title="Sign in" sub="Use your work email." picture={{ src: photo, position: '60% center' }}>
