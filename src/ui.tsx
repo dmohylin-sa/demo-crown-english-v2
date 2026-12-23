@@ -9,6 +9,7 @@ import ItemList, { type ListItem } from './design/base/components/ItemList';
 import MediaFrame, { MediaPlayer } from './design/base/components/MediaFrame';
 import PersonAvatar from './design/base/components/PersonAvatar';
 import SlotGrid, { PeriodNav } from './design/base/components/SlotGrid';
+import Spotlight from './design/base/components/Spotlight';
 import { StageBar } from './design/base/components/StageRail';
 import ThemeToggle from './design/base/components/ThemeToggle';
 import type { FilterDef } from './design/base/components/FilterBar';
@@ -100,9 +101,42 @@ export function PhoneRows({ items, empty, total }: { items: ListItem[]; empty: R
   );
 }
 
-// ---- What needs the person first on a dashboard (UX30, B11): the same block for every role ----
+// ---- The top of every role's home (UX47, UX30, B11): one anchor for the most urgent work, the rest as cards ----
 
-export function Attention({ items }: { items: ListItem[] }) {
+type HomeButton = { label: string; icon?: ReactNode; onClick: () => void; disabled?: boolean };
+/** What the spotlight of a home says. `story` names the rows of the client's WBS behind it and never shows on the screen. */
+type HomeAnchor = {
+  story: string;
+  /** What waits, as a sentence with its number. */
+  headline: string;
+  /** One line that makes it concrete: who, what, when. */
+  detail: string;
+  button?: HomeButton;
+  picture?: { src: string; alt: string; position?: string };
+};
+/** Work that waits for the person. The first one of the list is the spotlight; the others are cards, with `title` and `meta`. */
+export type Waiting = HomeAnchor & Pick<ListItem, 'icon' | 'tone' | 'meta'> & { key: string; title?: ReactNode };
+
+/** `idle` is what the spotlight says when nothing waits; `facts` are 2-3 numbers that no tile or card under it repeats. */
+export function HomeTop({ page, waiting, idle, facts }: {
+  page: string; waiting: Waiting[]; idle: HomeAnchor; facts?: { label: string; value: ReactNode; note?: string }[];
+}) {
+  const [lead, ...rest] = waiting;
+  const { story, headline, detail, button, picture } = lead ?? idle;
+  return (
+    <>
+      <Spotlight story={story} eyebrow={page} title={headline} text={detail}
+        action={button ? <Button type="primary" size="large" icon={button.icon} disabled={button.disabled} onClick={button.onClick}>{button.label}</Button> : undefined}
+        {...(facts ? { facts } : picture ? { picture } : {})} />
+      <Attention items={rest.map((w) => ({
+        key: w.key, icon: w.icon, tone: w.tone, title: w.title ?? w.headline, meta: w.meta ?? w.detail,
+        action: w.button ? <Button onClick={w.button.onClick}>{w.button.label}</Button> : undefined,
+      }))} />
+    </>
+  );
+}
+
+function Attention({ items }: { items: ListItem[] }) {
   if (!items.length) return null;
   const shown = items.slice(0, 6);
   return (

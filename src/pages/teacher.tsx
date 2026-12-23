@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Alert, App as AntApp, Button, Card, Col, Flex, Input, Modal, Result, Row, Table, Tag, Typography } from 'antd';
 import {
-  BankOutlined, BookOutlined, CalendarOutlined, ClockCircleOutlined, DollarOutlined, EyeOutlined, FileTextOutlined,
+  BankOutlined, BookOutlined, CalendarOutlined, DollarOutlined, EyeOutlined, FileTextOutlined,
   HistoryOutlined, HourglassOutlined, MailOutlined, MessageOutlined, PercentageOutlined, SafetyOutlined, ToolOutlined,
   UserOutlined, VideoCameraOutlined, WalletOutlined, WarningOutlined,
 } from '@ant-design/icons';
@@ -13,7 +13,7 @@ import DetailDrawer from '../design/base/components/DetailDrawer';
 import EntityCard from '../design/base/components/EntityCard';
 import FactList from '../design/base/components/FactList';
 import FilterBar from '../design/base/components/FilterBar';
-import ItemList, { type ListItem } from '../design/base/components/ItemList';
+import ItemList from '../design/base/components/ItemList';
 import MediaFrame from '../design/base/components/MediaFrame';
 import MetricCard from '../design/base/components/MetricCard';
 import PageHead from '../design/base/components/PageHead';
@@ -23,29 +23,29 @@ import SuccessArt from '../design/base/components/SuccessArt';
 import TableCard from '../design/base/components/TableCard';
 import Zone, { IconTitle } from '../design/base/components/Zone';
 import {
-  CATEGORIES, LEVELS, LEVEL_LABEL, ME_TEACHER, PACKAGES, ROSTER, at, firstName, fmtDate, fmtDateTime, fmtTime, gbp,
+  CATEGORIES, LEVELS, LEVEL_LABEL, ME_TEACHER, ROSTER, at, atWhen, firstName, fmtDate, fmtDateTime, fmtTime, gbp,
   until, type Deck, type Lesson, type Level, type Payout,
 } from '../data';
-import { newMessageIn, threadsOf, uid, useStore, type ReportDraft } from '../store';
-import { Attention, DeckPreview, EmptyList, Field, LESSON_STATUS, PAYOUT_STATUS, Person, PhoneRows, selectFilter, useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery } from '../ui';
+import { newMessageIn, pendingPayout, threadsOf, uid, useStore, type ReportDraft } from '../store';
+import { DeckPreview, EmptyList, Field, HomeTop, LESSON_STATUS, PAYOUT_STATUS, Person, PhoneRows, selectFilter, useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery, type Waiting } from '../ui';
 
 const MIN = 60_000;
-const HOUR = 60 * MIN;
-const DAY = 86_400_000;
 
 export function TeacherDashboard() {
-  const { s, me, startClass } = useStore();
-  const { gap } = useDesign();
+  const { s, startClass } = useStore();
   const { message } = AntApp.useApp();
   const navigate = useNavigate();
   const goTo = useOpen('Dashboard', '/teacher');
   const now = useNow();
   const phone = usePhone();
+  const [preview, setPreview] = useState<Deck | null>(null);
   const upcoming = s.lessons.filter((l) => l.teacherId === ME_TEACHER && l.status === 'booked').sort((a, b) => a.start - b.start);
   const next = upcoming[0];
-  const week = upcoming.filter((l) => l.start < now + 7 * DAY).length;
   const today = upcoming.filter((l) => new Date(l.start).toDateString() === new Date(now).toDateString()).length;
+  const payout = pendingPayout(s);
   const deckOf = (l: Lesson) => s.decks.find((d) => d.id === l.deckId);
+  const isLive = (l: Lesson) => s.classroom?.lessonId === l.id;
+  const isOpen = (l: Lesson) => isLive(l) || l.start - now <= 5 * MIN;
 
   const open = (l: Lesson) => {
     startClass(l.id);
@@ -53,57 +53,68 @@ export function TeacherDashboard() {
     navigate('/classroom');
   };
 
-  // What needs the teacher now, each item one click from acting (B11, B12).
-  const attention: ListItem[] = [];
-  if (next && next.start - now < HOUR) {
-    const live = s.classroom?.lessonId === next.id;
-    const ready = live || next.start - now <= 5 * MIN;
-    attention.push({
-      key: 'next', icon: <VideoCameraOutlined />, tone: 'primary', title: live ? `Your class with ${firstName(next.student)} is open` : `${firstName(next.student)} ${until(next.start, now).toLowerCase()}`,
-      meta: `${deckOf(next)?.title ?? 'Lesson'} at ${fmtTime(next.start)}${ready ? '' : `. The classroom opens at ${fmtTime(next.start - 5 * MIN)}.`}`,
-      action: ready ? <Button type="primary" icon={<VideoCameraOutlined />} onClick={() => open(next)}>{live ? 'Return to class' : 'Start class'}</Button> : undefined,
+  // What needs the teacher now, the next lesson first, each one click from acting (UX47, B11, B12).
+  const waiting: Waiting[] = [];
+  if (next) {
+    const kid = firstName(next.student);
+    const deck = deckOf(next);
+    waiting.push({
+      key: 'next', icon: <VideoCameraOutlined />, tone: 'primary',
+      story: 'WBS 106, View Upcoming Lessons; WBS 104, Access Admin-Approved Materials; WBS 110, View Earnings Dashboard (the pending payout)',
+      headline: isLive(next) ? `Your class with ${kid} is open` : `Your lesson with ${kid} ${until(next.start, now).toLowerCase()}`,
+      detail: `${deck ? `${deck.title}, ${LEVEL_LABEL[deck.level]}` : 'Lesson'}, ${atWhen(next.start, now)}.${isOpen(next) ? '' : ` The classroom opens ${atWhen(next.start - 5 * MIN, now)}.`}`,
+      // Until the classroom opens, the useful step is to prepare (B16).
+      button: isOpen(next)
+        ? { label: isLive(next) ? 'Return to class' : 'Start class', icon: <VideoCameraOutlined />, onClick: () => open(next) }
+        : deck && { label: 'Preview the slides', icon: <EyeOutlined />, onClick: () => setPreview(deck) },
     });
   }
-  if (!s.stripeConnected) attention.push({
-    key: 'payout', icon: <BankOutlined />, tone: 'warning', title: 'Connect your payout account', meta: 'Your weekly payouts wait until you connect one.',
-    action: <Button onClick={() => navigate('/teacher/earnings')}>Set up payouts</Button>,
+  if (!s.stripeConnected) waiting.push({
+    key: 'payout', icon: <BankOutlined />, tone: 'warning', story: 'WBS 112, Weekly Payout Automation',
+    headline: 'Connect your payout account', detail: 'Your weekly payouts wait until you connect one.',
+    button: { label: 'Set up payouts', onClick: () => navigate('/teacher/earnings') },
   });
   for (const lessonId of Object.keys(s.reportDrafts)) {
     const lesson = s.lessons.find((l) => l.id === lessonId);
-    if (lesson) attention.push({
-      key: `draft-${lessonId}`, icon: <FileTextOutlined />, tone: 'warning', title: `Unsent report about ${lesson.student}`, meta: `Lesson on ${fmtDateTime(lesson.start)}. Your draft is saved.`,
-      action: <Button onClick={() => goTo(`/teacher/report/${lessonId}`)}>Continue report</Button>,
+    if (lesson) waiting.push({
+      key: `draft-${lessonId}`, icon: <FileTextOutlined />, tone: 'warning', story: 'WBS 97, Post-Session Safeguarding Report',
+      headline: `Unsent report about ${lesson.student}`, detail: `Lesson on ${fmtDateTime(lesson.start)}. Your draft is saved.`,
+      button: { label: 'Continue report', onClick: () => goTo(`/teacher/report/${lessonId}`) },
     });
   }
   for (const t of threadsOf(s, 'teacher')) {
     const m = newMessageIn(s, t, 'teacher');
-    if (m) attention.push({
-      key: t.id, icon: <MessageOutlined />, tone: 'primary', title: `New message from ${t.parent}`, meta: <ClampText lines={2}>{m.text}</ClampText>,
-      action: <Button onClick={() => navigate(`/teacher/messages?t=${t.id}`)}>Reply</Button>,
+    if (m) waiting.push({
+      key: t.id, icon: <MessageOutlined />, tone: 'primary', story: 'WBS 41, Out-of-Classroom Messaging',
+      headline: `New message from ${t.parent}`, detail: m.text, meta: <ClampText lines={2}>{m.text}</ClampText>,
+      button: { label: 'Reply', onClick: () => navigate(`/teacher/messages?t=${t.id}`) },
     });
   }
 
   return (
     <Flex vertical gap={24}>
-      <PageHead title={`Welcome, ${firstName(me.name)}`} sub="What needs you now, then your next lessons." />
-      <Attention items={attention} />
-      <Row gutter={[gap, gap]}>
-        <Col xs={24} sm={12} lg={8}><MetricCard label="Next lesson" value={next ? fmtTime(next.start) : '-'} sub={next ? `${next.student} - ${until(next.start, now)}` : 'No lesson booked'} tone="primary" icon={<ClockCircleOutlined />} /></Col>
-        <Col xs={24} sm={12} lg={8}><MetricCard label="Lessons left today" value={today} sub={fmtDate(now)} icon={<HourglassOutlined />} /></Col>
-        <Col xs={24} sm={12} lg={8}><MetricCard label="Lessons in the next 7 days" value={week} sub={`Until ${fmtDate(now + 7 * DAY)}`} icon={<CalendarOutlined />} /></Col>
-      </Row>
+      <HomeTop page="Dashboard" waiting={waiting}
+        idle={{
+          story: 'WBS 106, View Upcoming Lessons; WBS 104, Access Admin-Approved Materials',
+          headline: 'Nothing waits for you today', detail: 'Parents book your free times from your profile. Until then, you can look through the lessons.',
+          button: { label: 'Open the lesson library', icon: <BookOutlined />, onClick: () => navigate('/teacher/library') },
+        }}
+        facts={[
+          { label: 'Lessons left today', value: today, note: fmtDate(now) },
+          { label: 'Pending payout', value: gbp(payout.amount), note: `From ${payout.lessons} ${payout.lessons === 1 ? 'lesson' : 'lessons'}` },
+        ]} />
       <TableCard title={<IconTitle icon={<CalendarOutlined />}>Upcoming lessons</IconTitle>} note="Times are in your own time zone. The classroom opens 5 minutes before each lesson.">
         {(scroll) => (phone ? (
           <PhoneRows
             total={`${upcoming.length} ${upcoming.length === 1 ? 'lesson' : 'lessons'}`}
             empty="No lessons booked yet. Parents book your free times from your profile."
             items={upcoming.map((l) => {
-              const live = s.classroom?.lessonId === l.id;
-              const ready = live || l.start - now <= 5 * MIN;
+              // The next lesson is started from the spotlight (UX47): its button is there once.
+              const ready = isOpen(l);
               return {
                 key: l.id, lead: <PersonAvatar name={l.student} size={32} />, title: l.student, meta: `${fmtDateTime(l.start)} - ${deckOf(l)?.title ?? 'Lesson'}`,
-                extra: ready ? undefined : <span className="key-fact">Opens {fmtTime(l.start - 5 * MIN)}</span>,
-                action: ready ? <Button icon={<VideoCameraOutlined />} onClick={() => open(l)}>{live ? 'Return to class' : 'Start class'}</Button> : undefined,
+                extra: ready ? (l === next ? <span className="key-fact">Open now</span> : undefined) : <span className="key-fact">Opens {fmtTime(l.start - 5 * MIN)}</span>,
+                action: ready && l !== next ? <Button icon={<VideoCameraOutlined />} onClick={() => open(l)}>{isLive(l) ? 'Return to class' : 'Start class'}</Button> : undefined,
               };
             })}
           />
@@ -121,17 +132,16 @@ export function TeacherDashboard() {
               {
                 title: 'Classroom', key: 'act', width: 190,
                 render: (_, l) => {
-                  const live = s.classroom?.lessonId === l.id;
-                  const ready = live || l.start - now <= 5 * MIN;
-                  return ready
-                    ? <Button icon={<VideoCameraOutlined />} onClick={() => open(l)}>{live ? 'Return to class' : 'Start class'}</Button>
-                    : <Typography.Text type="secondary">Opens {fmtDateTime(l.start - 5 * MIN)}</Typography.Text>;
+                  if (!isOpen(l)) return <Typography.Text type="secondary">Opens {fmtDateTime(l.start - 5 * MIN)}</Typography.Text>;
+                  if (l === next) return <Typography.Text strong>Open now</Typography.Text>;
+                  return <Button icon={<VideoCameraOutlined />} onClick={() => open(l)}>{isLive(l) ? 'Return to class' : 'Start class'}</Button>;
                 },
               },
             ]}
           />
         ))}
       </TableCard>
+      <DeckPreview deck={preview} onClose={() => setPreview(null)} />
     </Flex>
   );
 }
@@ -342,9 +352,7 @@ export function Earnings() {
   const [connect, setConnect] = useState(false);
   const [rules, setRules] = useState(false);
   const [busy, setBusy] = useState(false);
-  const rate = PACKAGES[0].price * (1 - s.commission / 100);
-  const weekLessons = s.lessons.filter((l) => l.teacherId === ME_TEACHER && l.status !== 'booked' && l.start > at(-6, 9));
-  const pending = weekLessons.length * rate;
+  const { rate, lessons: waitingLessons, amount: pending } = pendingPayout(s);
   const paid = s.payouts.reduce((sum, p) => sum + p.amount, 0);
   const nextPayout = at(1, 9);
   const status = q.get('status');
@@ -380,7 +388,7 @@ export function Earnings() {
         } />
       {s.stripeConnected ? null : <Alert type="warning" showIcon title="Connect a payout account to get paid. Your earnings wait until then." />}
       <Row gutter={[gap, gap]}>
-        <Col xs={24} sm={12} xl={6}><MetricCard label="Pending payout" value={gbp(pending)} sub={`From ${weekLessons.length} ${weekLessons.length === 1 ? 'lesson' : 'lessons'}`} tone="primary" icon={<HourglassOutlined />} /></Col>
+        <Col xs={24} sm={12} xl={6}><MetricCard label="Pending payout" value={gbp(pending)} sub={`From ${waitingLessons} ${waitingLessons === 1 ? 'lesson' : 'lessons'}`} tone="primary" icon={<HourglassOutlined />} /></Col>
         <Col xs={24} sm={12} xl={6}><MetricCard label="Next payout" value={fmtDate(nextPayout).split(' ').slice(1).join(' ')} sub="Payouts go out weekly" icon={<CalendarOutlined />} /></Col>
         <Col xs={24} sm={12} xl={6}><MetricCard label="Total earned to date" value={gbp(paid + pending)} sub="After the commission" icon={<DollarOutlined />} /></Col>
         <Col xs={24} sm={12} xl={6}><MetricCard label="You earn per lesson" value={gbp(rate)} sub={`Crown English keeps ${s.commission}%`} icon={<PercentageOutlined />} /></Col>

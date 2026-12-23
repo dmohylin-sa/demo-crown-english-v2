@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { Alert, App as AntApp, Button, Card, Col, DatePicker, Flex, Form, Input, Modal, Result, Row, Space, Typography, Upload } from 'antd';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Alert, App as AntApp, Button, Card, Col, DatePicker, Flex, Form, Input, Modal, Result, Row, Space, Tooltip, Typography, Upload } from 'antd';
 import {
-  CalendarOutlined, FileTextOutlined, LockOutlined, MailOutlined, ReadOutlined, SolutionOutlined, TeamOutlined, UploadOutlined, UserOutlined,
+  CalendarOutlined, FileTextOutlined, HomeOutlined, LockOutlined, MailOutlined, ReadOutlined, SolutionOutlined, TeamOutlined, UploadOutlined, UserOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router';
@@ -11,12 +11,16 @@ import FieldLabel from '../design/base/components/FieldLabel';
 import ItemList from '../design/base/components/ItemList';
 import PageHead from '../design/base/components/PageHead';
 import { Picture } from '../design/base/components/PersonAvatar';
+import SignInLayout from '../design/base/components/SignInLayout';
 import StatusTag from '../design/base/components/StatusTag';
 import StepLayout, { type LayoutStep } from '../design/base/components/StepLayout';
 import SuccessArt from '../design/base/components/SuccessArt';
+import ThemeToggle from '../design/base/components/ThemeToggle';
 import Zone from '../design/base/components/Zone';
 import { useDesign } from '../design/base/components/DesignProvider';
+import signInPicture from '../assets/signin.jpg';
 import { ADMIN, DEMO_PASSWORD, DOC_KINDS, ME_TEACHER, NOW, PARENT, SAMPLE_PHOTO, emailOf } from '../data';
+import { DemoButton } from '../demo';
 import { NEW_APPLICATION, useStore, type Application } from '../store';
 import { DOC_ICON, DOC_STATUS, Field, PublicFrame, usePhone } from '../ui';
 
@@ -79,6 +83,29 @@ export function Landing() {
   );
 }
 
+/** Sign-in and sign-up (UX47): the form beside the picture. The way to the landing page and the presenter's tools sit in the corner. */
+function AccountScreen({ title, sub, note, children }: { title: string; sub: string; note: ReactNode; children: ReactNode }) {
+  const navigate = useNavigate();
+  return (
+    <div className="signin-page">
+      <div className="header-tools signin-tools">
+        <Tooltip title="Crown English home page">
+          <Button type="text" shape="circle" className="header-icon" icon={<HomeOutlined />} aria-label="Crown English home page" onClick={() => navigate('/')} />
+        </Tooltip>
+        <DemoButton />
+        <ThemeToggle />
+      </div>
+      <SignInLayout title={title} sub={sub} note={note} picture={{ src: signInPicture, position: '30% center' }}>{children}</SignInLayout>
+    </div>
+  );
+}
+
+/** A link inside a line of text. */
+const InlineLink = ({ to, children }: { to: string; children: ReactNode }) => {
+  const navigate = useNavigate();
+  return <Button type="link" style={{ paddingInline: 0 }} onClick={() => navigate(to)}>{children}</Button>;
+};
+
 export function Login({ admin = false }: { admin?: boolean }) {
   const navigate = useNavigate();
   const { s, set } = useStore();
@@ -102,31 +129,28 @@ export function Login({ admin = false }: { admin?: boolean }) {
   };
 
   return (
-    <PublicFrame width={480}>
-      <Card title={admin ? 'Admin sign in' : 'Sign in'}>
-        <Flex vertical gap={16}>
-          <Form form={form} layout="vertical" requiredMark={false} validateTrigger="onBlur" initialValues={{ email: admin ? ADMIN.email : PARENT.email, password: DEMO_PASSWORD }} onFinish={submit} onValuesChange={() => setError('')}>
-            <Form.Item name="email" validateFirst rules={[{ required: true, message: 'Enter your email address.' }, { type: 'email', message: 'Enter an email address, like name@example.com.' }]}
-              label={<FieldLabel required hint="The email address you signed up with.">Email</FieldLabel>}>
-              <Input prefix={<MailOutlined />} placeholder="name@example.com" autoComplete="username" />
-            </Form.Item>
-            <Form.Item name="password" validateStatus={error ? 'error' : undefined} help={error || undefined} rules={[{ required: true, message: 'Enter your password.' }]}
-              label={<FieldLabel required hint="Capital and small letters count.">Password</FieldLabel>}>
-              <Input.Password prefix={<LockOutlined />} placeholder="Enter your password" autoComplete="current-password" />
-            </Form.Item>
-            <Flex vertical gap={12}>
-              <Button type="primary" size="large" block htmlType="submit">Sign in</Button>
-              <Button block onClick={() => setForgot(true)}>Forgot password?</Button>
-            </Flex>
-          </Form>
-          {admin ? <Typography.Text type="secondary">Crown English creates admin accounts. There is no admin sign-up.</Typography.Text> : (
-            <Typography.Text type="secondary">
-              New here? <Button type="link" style={{ paddingInline: 0 }} onClick={() => navigate('/signup/parent')}>Sign up as a parent</Button> or{' '}
-              <Button type="link" style={{ paddingInline: 0 }} onClick={() => navigate('/signup/teacher')}>apply as a teacher</Button>
-            </Typography.Text>
-          )}
-        </Flex>
-      </Card>
+    <>
+      <AccountScreen
+        title={admin ? 'Admin sign in' : 'Sign in'}
+        sub={admin ? 'For the Crown English team.' : 'For parents and teachers.'}
+        note={admin ? 'Crown English creates admin accounts. There is no admin sign-up.'
+          : <>New here? <InlineLink to="/signup/parent">Sign up as a parent</InlineLink> or <InlineLink to="/signup/teacher">apply as a teacher</InlineLink>.</>}
+      >
+        <Form form={form} layout="vertical" requiredMark={false} validateTrigger="onBlur" initialValues={{ email: admin ? ADMIN.email : PARENT.email, password: DEMO_PASSWORD }} onFinish={submit} onValuesChange={() => setError('')}>
+          <Form.Item name="email" validateFirst rules={[{ required: true, message: 'Enter your email address.' }, { type: 'email', message: 'Enter an email address, like name@example.com.' }]}
+            label={<FieldLabel required hint="The email address you signed up with.">Email</FieldLabel>}>
+            <Input prefix={<MailOutlined />} placeholder="name@example.com" autoComplete="username" />
+          </Form.Item>
+          <Form.Item name="password" validateStatus={error ? 'error' : undefined} help={error || undefined} rules={[{ required: true, message: 'Enter your password.' }]}
+            label={<FieldLabel required hint="Capital and small letters count.">Password</FieldLabel>}>
+            <Input.Password prefix={<LockOutlined />} placeholder="Enter your password" autoComplete="current-password" />
+          </Form.Item>
+          <Flex vertical gap={12}>
+            <Button type="primary" size="large" block htmlType="submit">Sign in</Button>
+            <Button block onClick={() => setForgot(true)}>Forgot password?</Button>
+          </Flex>
+        </Form>
+      </AccountScreen>
       <Modal
         title="Reset your password"
         open={forgot}
@@ -141,7 +165,7 @@ export function Login({ admin = false }: { admin?: boolean }) {
           <Input id="reset-email" prefix={<MailOutlined />} placeholder="name@example.com" value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} />
         </Field>
       </Modal>
-    </PublicFrame>
+    </>
   );
 }
 
@@ -150,12 +174,12 @@ function SignupForm({ teacher, onDone }: { teacher?: boolean; onDone: (email: st
     <Form layout="vertical" requiredMark={false} validateTrigger="onBlur" onFinish={(v) => onDone(v.email)}>
       {teacher ? null : (
         <Row gutter={16}>
-          <Col xs={24} sm={12}>
+          <Col xs={24} lg={12}>
             <Form.Item name="first" rules={[{ required: true, message: 'Enter your first name.' }]} label={<FieldLabel required hint="As on your bank card.">First name</FieldLabel>}>
               <Input placeholder="e.g. Lucia" autoComplete="given-name" />
             </Form.Item>
           </Col>
-          <Col xs={24} sm={12}>
+          <Col xs={24} lg={12}>
             <Form.Item name="last" rules={[{ required: true, message: 'Enter your last name.' }]} label={<FieldLabel required hint="Shown to your teachers.">Last name</FieldLabel>}>
               <Input placeholder="e.g. Fernandez" autoComplete="family-name" />
             </Form.Item>
@@ -191,25 +215,26 @@ export function ParentSignup() {
   const { set, email } = useStore();
   const { message } = AntApp.useApp();
   const [sent, setSent] = useState('');
+  if (!sent) {
+    return (
+      <AccountScreen title="Sign up as a parent" sub="One account for you and your children." note={<>Already have an account? <InlineLink to="/login">Sign in</InlineLink></>}>
+        <SignupForm onDone={(e) => { email(e, 'Verify your Crown English account'); setSent(e); }} />
+      </AccountScreen>
+    );
+  }
   return (
-    <PublicFrame width={sent ? 640 : 480}>
-      {sent ? (
-        <Card>
-          <Result
-            status="info"
-            title="Check your email"
-            subTitle={`We sent a verification link to ${sent}. You can sign in after you open the link.`}
-            extra={[
-              <Button key="re" onClick={() => { email(sent, 'Verify your Crown English account'); message.success(`Verification email sent again to ${sent}`); }}>Send the email again</Button>,
-              <Button key="ok" type="primary" onClick={() => { set((st) => ({ ...st, role: 'parent' })); message.success('Email verified. Add your first child profile.'); navigate('/parent?add=1'); }}>Open the verification link</Button>,
-            ]}
-          />
-        </Card>
-      ) : (
-        <Card title="Sign up as a parent">
-          <SignupForm onDone={(e) => { email(e, 'Verify your Crown English account'); setSent(e); }} />
-        </Card>
-      )}
+    <PublicFrame width={640}>
+      <Card>
+        <Result
+          status="info"
+          title="Check your email"
+          subTitle={`We sent a verification link to ${sent}. You can sign in after you open the link.`}
+          extra={[
+            <Button key="re" onClick={() => { email(sent, 'Verify your Crown English account'); message.success(`Verification email sent again to ${sent}`); }}>Send the email again</Button>,
+            <Button key="ok" type="primary" onClick={() => { set((st) => ({ ...st, role: 'parent' })); message.success('Email verified. Add your first child profile.'); navigate('/parent?add=1'); }}>Open the verification link</Button>,
+          ]}
+        />
+      </Card>
     </PublicFrame>
   );
 }
@@ -222,33 +247,34 @@ export function TeacherSignup() {
     set((st) => ({ ...st, application: st.application ?? NEW_APPLICATION }));
     navigate('/onboarding');
   };
-  return (
-    <PublicFrame width={sent ? 640 : 480}>
-      <Flex vertical gap={16}>
-        {s.application ? (
-          <Alert
-            type="info"
-            showIcon
-            title={s.application.submitted ? 'You sent your application' : 'Continue your application'}
-            description={s.application.submitted ? 'See its status and any feedback from the admin.' : `Your draft is saved at step ${s.application.step + 1} of 5.`}
-            action={<Button onClick={() => navigate('/onboarding')}>{s.application.submitted ? 'See status' : 'Continue'}</Button>}
-          />
-        ) : null}
-        {sent ? (
-          <Card>
-            <Result
-              status="info"
-              title="Check your email"
-              subTitle={`We sent a verification link to ${sent}. Your profile stays hidden from parents until an admin approves it.`}
-              extra={<Button type="primary" onClick={start}>Open the verification link</Button>}
+  if (!sent) {
+    return (
+      <AccountScreen title="Apply as a teacher" sub="Create an account, then send your documents." note={<>Already have an account? <InlineLink to="/login">Sign in</InlineLink></>}>
+        <Flex vertical gap={24}>
+          {s.application ? (
+            <Alert
+              type="info"
+              showIcon
+              title={s.application.submitted ? 'You sent your application' : 'Continue your application'}
+              description={s.application.submitted ? 'See its status and any feedback from the admin.' : `Your draft is saved at step ${s.application.step + 1} of 5.`}
+              action={<Button onClick={() => navigate('/onboarding')}>{s.application.submitted ? 'See status' : 'Continue'}</Button>}
             />
-          </Card>
-        ) : (
-          <Card title="Apply as a teacher">
-            <SignupForm teacher onDone={(e) => { email(e, 'Verify your Crown English teacher account'); setSent(e); }} />
-          </Card>
-        )}
-      </Flex>
+          ) : null}
+          <SignupForm teacher onDone={(e) => { email(e, 'Verify your Crown English teacher account'); setSent(e); }} />
+        </Flex>
+      </AccountScreen>
+    );
+  }
+  return (
+    <PublicFrame width={640}>
+      <Card>
+        <Result
+          status="info"
+          title="Check your email"
+          subTitle={`We sent a verification link to ${sent}. Your profile stays hidden from parents until an admin approves it.`}
+          extra={<Button type="primary" onClick={start}>Open the verification link</Button>}
+        />
+      </Card>
     </PublicFrame>
   );
 }

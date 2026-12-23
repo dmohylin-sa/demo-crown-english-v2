@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, App as AntApp, Button, Card, Col, Flex, Progress, Result, Row, Tooltip, Typography } from 'antd';
-import { AudioOutlined, ClockCircleOutlined, LockOutlined, ReadOutlined, VideoCameraOutlined } from '@ant-design/icons';
+import { Alert, App as AntApp, Button, Card, Col, Flex, Progress, Result, Row, Typography } from 'antd';
+import { AudioOutlined, LockOutlined, ReadOutlined, VideoCameraOutlined } from '@ant-design/icons';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useDesign } from '../design/base/components/DesignProvider';
 import ItemList from '../design/base/components/ItemList';
@@ -8,9 +8,9 @@ import MediaFrame from '../design/base/components/MediaFrame';
 import PageHead from '../design/base/components/PageHead';
 import PersonAvatar from '../design/base/components/PersonAvatar';
 import Zone, { IconTitle } from '../design/base/components/Zone';
-import { fmtDate, fmtDateTime, fmtTime, until } from '../data';
+import { LEVELS, atWhen, pictureOf, until } from '../data';
 import { useStore } from '../store';
-import { useNow } from '../ui';
+import { HomeTop, useNow, type Waiting } from '../ui';
 
 const MIN = 60_000;
 
@@ -22,45 +22,41 @@ export function StudentHome() {
   const next = s.lessons.filter((l) => l.childId === child.id && l.status === 'booked').sort((a, b) => a.start - b.start)[0];
   const teacher = s.teachers.find((t) => t.id === next?.teacherId);
   const deck = s.decks.find((d) => d.id === next?.deckId);
-  const live = s.classroom?.lessonId === next?.id;
-  const open = !!next && (live || next.start - now <= 5 * MIN);
+  const live = !!next && s.classroom?.lessonId === next.id;
   const levelDecks = s.decks.filter((d) => d.level === child.level);
-  const at = Math.max(0, levelDecks.findIndex((d) => d.id === deck?.id));
-  const topics = [...levelDecks.slice(at), ...s.decks.filter((d) => d.level !== child.level)].slice(0, 5);
+  // The next lesson stands in the spotlight, so the list starts with the topic after it.
+  const at = deck ? levelDecks.findIndex((d) => d.id === deck.id) + 1 : Math.min(child.deckIndex, levelDecks.length);
+  const topics = [...levelDecks.slice(at), ...s.decks.filter((d) => LEVELS.indexOf(d.level) > LEVELS.indexOf(child.level))].slice(0, 5);
+
+  const waiting: Waiting[] = [];
+  if (next && teacher) {
+    const opens = next.start - 5 * MIN;
+    const open = live || now >= opens;
+    waiting.push({
+      key: next.id, icon: <VideoCameraOutlined />, tone: 'primary', story: 'WBS 60, Join Live Classroom; WBS 70, Automated Lesson Progression (the title of the next lesson)',
+      headline: live ? `Hello, ${me.name}! Your teacher is in the classroom` : `Hello, ${me.name}! Your lesson ${until(next.start, now).toLowerCase()}`,
+      detail: `${deck?.title ?? 'English'} with ${teacher.name}, ${atWhen(next.start, now)}.${open ? '' : ` The classroom opens ${atWhen(opens, now)}.`}`,
+      picture: pictureOf(deck),
+      button: { label: 'Join class', icon: <VideoCameraOutlined />, disabled: !open, onClick: () => navigate(`/student/check?lesson=${next.id}`) },
+    });
+  }
 
   return (
     <Flex vertical gap={24}>
-      <PageHead title={`Hello, ${me.name}!`} sub="Your next lesson and the topics that come after it." />
-      <Card title={<IconTitle icon={<VideoCameraOutlined />}>Your next lesson</IconTitle>}>
-        {next && teacher ? (
-          <Flex justify="space-between" align="center" gap={16} wrap>
-            <Flex gap={16} align="center" style={{ minWidth: 0, flex: '1 1 320px' }}>
-              <PersonAvatar name={teacher.name} src={teacher.photo} size={56} />
-              <Flex vertical gap={2} style={{ minWidth: 0 }}>
-                <h2 className="section-title">{deck?.title ?? 'Your lesson'}</h2>
-                <Typography.Text type="secondary">With {teacher.name} - {fmtDateTime(next.start)}</Typography.Text>
-                <span className="key-fact"><ClockCircleOutlined /> <strong>{live ? 'Your teacher is in the classroom' : until(next.start, now)}</strong></span>
-              </Flex>
-            </Flex>
-            <Flex vertical align="flex-end" gap={6} className="action-bar">
-              <Tooltip title={open ? undefined : `The classroom opens at ${fmtTime(next.start - 5 * MIN)}, 5 minutes before the lesson starts.`}>
-                <Button type="primary" icon={<VideoCameraOutlined />} disabled={!open} onClick={() => navigate(`/student/check?lesson=${next.id}`)}>Join class</Button>
-              </Tooltip>
-              {open ? null : <Typography.Text type="secondary" style={{ fontSize: 13 }}>Opens {fmtDate(next.start)} at {fmtTime(next.start - 5 * MIN)}</Typography.Text>}
-            </Flex>
-          </Flex>
-        ) : <Result status="info" title="No lesson booked" subTitle="Ask your parent to book your next lesson." />}
-      </Card>
-      <Card title={<IconTitle icon={<ReadOutlined />}>Coming up</IconTitle>} extra={<span className="section-desc">The slides open in the live class with your teacher</span>}>
+      <HomeTop page="My lessons" waiting={waiting} idle={{
+        story: 'WBS 60, Join Live Classroom; WBS 28, Profile Selection Gate',
+        headline: `Hello, ${me.name}! No lesson is booked yet`,
+        detail: 'Ask your parent to book your next lesson.',
+        button: { label: 'Go to the parent area', icon: <LockOutlined />, onClick: () => navigate('/who') },
+      }} />
+      <Card title={<IconTitle icon={<ReadOutlined />}>{next ? 'After this lesson' : 'Coming up'}</IconTitle>} extra={<span className="section-desc">The slides open in the live class with your teacher</span>}>
         <ItemList
           ordered
           label="Topics that come next"
-          items={topics.map((d, i) => ({
-            key: d.id,
-            tone: i === 0 ? 'primary' as const : 'default' as const,
-            title: d.title,
-            meta: `Unit ${d.unit}`,
-            extra: <span className="key-fact"><LockOutlined /> {i === 0 && next ? `Opens ${fmtDate(next.start)}` : 'Opens in a later lesson'}</span>,
+          empty="You reached the last topic. Well done!"
+          items={topics.map((d) => ({
+            key: d.id, title: d.title, meta: `Unit ${d.unit}`,
+            extra: <span className="key-fact"><LockOutlined /> Opens in a later lesson</span>,
           }))}
         />
       </Card>

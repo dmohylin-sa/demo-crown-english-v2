@@ -6,6 +6,7 @@ import {
   SwapOutlined, TeamOutlined, UserOutlined, VideoCameraOutlined, WalletOutlined, WarningOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router';
+import DarkIsland from './design/base/components/DarkIsland';
 import { useDesign } from './design/base/components/DesignProvider';
 import DetailDrawer from './design/base/components/DetailDrawer';
 import HeaderAction, { HeaderTask } from './design/base/components/HeaderAction';
@@ -72,7 +73,7 @@ function NoticesDrawer({ open, onClose }: { open: boolean; onClose: () => void }
 }
 
 export default function Shell() {
-  const { brand } = useDesign();
+  const { brand, darkSider } = useDesign();
   const { s, set, me } = useStore();
   const { message } = AntApp.useApp();
   const location = useLocation();
@@ -138,15 +139,18 @@ export default function Shell() {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Sider theme="light" width={232} className="app-sider" breakpoint="lg" collapsedWidth={0} trigger={null}
-        collapsed={phone && !navOpen} onBreakpoint={(below) => { setPhone(below); setNavOpen(false); }}>
-        {phone ? null : <div className="sider-brand">{logo}</div>}
-        <Menu mode="inline" selectedKeys={selected ? [selected] : []} onClick={({ key }) => { navigate(key); setNavOpen(false); }}
-          items={items.map((i) => {
-            const fresh = i.badge && i.key !== selected ? counts[i.badge] : 0;
-            return { key: i.key, icon: i.icon, label: fresh ? <span className="tab-with-badge">{i.label}<Badge count={fresh} size="small" /></span> : i.label };
-          })} />
-      </Sider>
+      {/* `sidebar: 'dark'` in design.config.ts makes the sidebar a dark block on the light page (UX47); otherwise DarkIsland changes nothing. */}
+      <DarkIsland when={darkSider}>
+        <Sider theme="light" width={232} className={darkSider ? 'app-sider ds-dark' : 'app-sider'} breakpoint="lg" collapsedWidth={0} trigger={null}
+          collapsed={phone && !navOpen} onBreakpoint={(below) => { setPhone(below); setNavOpen(false); }}>
+          {phone ? null : <div className="sider-brand">{logo}</div>}
+          <Menu mode="inline" selectedKeys={selected ? [selected] : []} onClick={({ key }) => { navigate(key); setNavOpen(false); }}
+            items={items.map((i) => {
+              const fresh = i.badge && i.key !== selected ? counts[i.badge] : 0;
+              return { key: i.key, icon: i.icon, label: fresh ? <span className="tab-with-badge">{i.label}<Badge count={fresh} size="small" /></span> : i.label };
+            })} />
+        </Sider>
+      </DarkIsland>
       {phone && navOpen ? <div className="nav-scrim" aria-hidden="true" onClick={() => setNavOpen(false)} /> : null}
       <Layout>
         <Header className="app-header">

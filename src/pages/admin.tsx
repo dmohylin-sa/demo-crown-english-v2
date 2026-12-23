@@ -19,7 +19,6 @@ import MediaFrame from '../design/base/components/MediaFrame';
 import MetricCard from '../design/base/components/MetricCard';
 import PageHead from '../design/base/components/PageHead';
 import PersonAvatar from '../design/base/components/PersonAvatar';
-import StatusCount from '../design/base/components/StatusCount';
 import StatusTag from '../design/base/components/StatusTag';
 import TableCard from '../design/base/components/TableCard';
 import Zone, { IconTitle } from '../design/base/components/Zone';
@@ -29,9 +28,9 @@ import {
 } from '../data';
 import { uid, useMarkSeen, useStore } from '../store';
 import {
-  ALERT_STATUS, Attention, DOC_ICON, DeckPreview, DocsBar, EmptyList, Field, INCIDENT_STATUS, KEPT, Person, PhoneRows, RecordingPlayer,
+  ALERT_STATUS, DOC_ICON, DeckPreview, DocsBar, EmptyList, Field, HomeTop, INCIDENT_STATUS, KEPT, Person, PhoneRows, RecordingPlayer,
   USER_STATUS, VETTING_STATUS, completenessOf,
-  selectFilter, useDateFilter, useFrom, useOpen, usePhone, useQuery,
+  selectFilter, useDateFilter, useFrom, useOpen, usePhone, useQuery, type Waiting,
 } from '../ui';
 
 const DAY = 86_400_000;
@@ -112,42 +111,57 @@ const byWait = (a: Teacher, b: Teacher) => a.signedUp - b.signedUp;
 
 export function AdminHome() {
   const { s } = useStore();
-  const { gap } = useDesign();
   const phone = usePhone();
   const open = useOpen('Home', '/admin');
   const [msgId, setMsgId] = useState<string | null>(null);
   const queue = s.teachers.filter((t) => t.status === 'pending').sort(byWait);
-  const fresh = s.incidents.filter((i) => i.status === 'new');
+  // A safeguarding concern goes before every other new report, then the one that waits longest.
+  const reports = s.incidents.filter((i) => i.status === 'new').sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || a.at - b.at);
   const running = s.incidents.filter((i) => i.status === 'pending' || i.status === 'escalated').length;
-  const alerts = s.alerts.filter((a) => !a.reviewed);
-  const ready = queue.find((t) => !missingDocs(t).length);
+  const alerts = s.alerts.filter((a) => !a.reviewed).sort((a, b) => a.at - b.at);
+  const ready = queue.filter((t) => !missingDocs(t).length);
 
-  // Safeguarding first, then the application that waits longest with every required document (B11).
-  const attention: ListItem[] = [
-    ...fresh.slice(0, 3).map((i) => ({
-      key: i.id, icon: <WarningOutlined />, tone: 'error' as const, title: `${i.category}: ${i.student}`, meta: `High priority, reported ${fmtDateTime(i.at)}`,
-      action: <Button onClick={() => open(`/admin/incidents/${i.id}`)}>Review report</Button>,
-    })),
-    ...alerts.slice(0, 2).map((a) => ({
-      key: a.id, icon: <MessageOutlined />, tone: 'warning' as const, title: `${a.kind} in a chat message`, meta: `From ${a.sender}, ${fmtDateTime(a.at)}`,
-      action: <Button onClick={() => setMsgId(a.msgId)}>Open message</Button>,
-    })),
-    ...(ready ? [{
-      key: ready.id, icon: <SolutionOutlined />, tone: 'primary' as const, title: `${ready.name} waits for a decision`, meta: `${completenessOf(ready)}, signed up ${fmtDate(ready.signedUp)}`,
-      action: <Button onClick={() => open(`/admin/vetting/${ready.id}`)}>Review application</Button>,
-    }] : []),
-  ];
+  // Safeguarding first, then the application that waits longest with every required document (UX47, B11).
+  const waiting: Waiting[] = [];
+  if (reports.length) waiting.push({
+    key: 'reports', icon: <WarningOutlined />, tone: 'error', story: 'WBS 141, Incident Report Investigation; WBS 97, Post-Session Safeguarding Report; WBS 140, Omni-Channel Chat Audit (the alerts)',
+    headline: reports.length === 1 ? '1 new report waits for a review' : `${reports.length} new reports wait for a review`,
+    detail: `${reports[0].category} about ${reports[0].student}, reported by ${reports[0].teacher} on ${fmtDateTime(reports[0].at)}.`,
+    button: { label: reports.length === 1 ? 'Review report' : 'Review the first', onClick: () => open(`/admin/incidents/${reports[0].id}`) },
+  });
+  if (alerts.length) waiting.push({
+    key: 'alerts', icon: <MessageOutlined />, tone: 'warning', story: 'WBS 140, Omni-Channel Chat Audit',
+    headline: alerts.length === 1 ? '1 chat alert waits for a review' : `${alerts.length} chat alerts wait for a review`,
+    detail: `${alerts[0].kind} in a message from ${alerts[0].sender} on ${fmtDateTime(alerts[0].at)}.`,
+    title: `${alerts[0].kind} in a chat message`, meta: `From ${alerts[0].sender}, ${fmtDateTime(alerts[0].at)}`,
+    button: { label: 'Open message', onClick: () => setMsgId(alerts[0].msgId) },
+  });
+  if (queue.length) {
+    const first = ready[0] ?? queue[0];
+    waiting.push({
+      key: 'applications', icon: <SolutionOutlined />, tone: 'primary', story: 'WBS 116, Review Application Queue; WBS 119, Execute Approval Decision',
+      headline: ready.length === 1 ? '1 application is ready for a decision' : ready.length ? `${ready.length} applications are ready for a decision` : 'Teacher applications miss a document',
+      detail: `${first.name} waits longest. ${completenessOf(first)}, signed up ${fmtDate(first.signedUp)}.`,
+      title: ready.length ? `${first.name} waits for a decision` : `${first.name} has not sent every document`, meta: `${completenessOf(first)}, signed up ${fmtDate(first.signedUp)}`,
+      button: { label: 'Review application', onClick: () => open(`/admin/vetting/${first.id}`) },
+    });
+  }
+  // The number the spotlight already says is not repeated beside it.
+  const facts = [
+    { key: 'reports', label: 'New reports', value: reports.length, note: 'Sent after a lesson' },
+    { key: 'alerts', label: 'New chat alerts', value: alerts.length, note: 'Found in messages' },
+    { key: 'running', label: 'Open investigations', value: running, note: 'Pending or escalated' },
+  ].filter((f) => f.key !== waiting[0]?.key);
 
   return (
     <Flex vertical gap={24}>
-      <PageHead title="Home" sub="What needs you now: safeguarding reports, chat alerts and teacher applications." />
-      <Attention items={attention} />
-      <Row gutter={[gap, gap]}>
-        <Col xs={24} sm={12} lg={6}><StatusCount label="New reports" value={fresh.length} tone="error" sub="Sent after a lesson" onClick={() => open('/admin/incidents?status=new')} /></Col>
-        <Col xs={24} sm={12} lg={6}><StatusCount label="New chat alerts" value={alerts.length} tone="warning" sub="Found in messages" onClick={() => open('/admin/chat-audit?tab=alerts')} /></Col>
-        <Col xs={24} sm={12} lg={6}><StatusCount label="Applications to review" value={queue.length} tone="warning" sub="Awaiting approval" onClick={() => open('/admin/vetting?status=pending')} /></Col>
-        <Col xs={24} sm={12} lg={6}><StatusCount label="Open investigations" value={running} tone="processing" sub="Pending or escalated" onClick={() => open('/admin/incidents')} /></Col>
-      </Row>
+      <HomeTop page="Home" waiting={waiting} facts={facts} idle={{
+        story: 'WBS 141, Incident Report Investigation; WBS 138, Global Recording Access',
+        headline: 'Nothing new waits for you today', detail: 'There are no new reports, chat alerts or teacher applications.',
+        button: running
+          ? { label: 'Continue investigations', icon: <WarningOutlined />, onClick: () => open('/admin/incidents') }
+          : { label: 'Open recordings', icon: <VideoCameraOutlined />, onClick: () => open('/admin/recordings') },
+      }} />
       <TableCard title={<IconTitle icon={<SolutionOutlined />}>Applications, the longest wait first</IconTitle>} extra={<Button type="link" onClick={() => open('/admin/vetting')}>All applications</Button>}>
         {(scroll) => (phone ? (
           <PhoneRows total={count(queue.length, 'application')} empty="No application waits for a review." items={queue.map((t) => applicationRow(t, () => open(`/admin/vetting/${t.id}`)))} />

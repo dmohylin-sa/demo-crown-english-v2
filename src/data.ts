@@ -1,3 +1,12 @@
+import defaultPicture from './assets/lessons/default.jpg';
+import food from './assets/lessons/food.jpg';
+import holiday from './assets/lessons/holiday.jpg';
+import jobs from './assets/lessons/jobs.jpg';
+import planet from './assets/lessons/planet.jpg';
+import town from './assets/lessons/town.jpg';
+import weather from './assets/lessons/weather.jpg';
+import zoo from './assets/lessons/zoo.jpg';
+
 // Demo data for the Crown English Phase 1 demo. Everything here is mock data: no back end, no Stripe, no video.
 
 export type Role = 'parent' | 'student' | 'teacher' | 'admin';
@@ -37,6 +46,12 @@ export const until = (ms: number, now = Date.now()) => {
   if (m < 24 * 60) return m % 60 ? `Starts in ${Math.floor(m / 60)} h ${m % 60} min` : `Starts in ${m / 60} h`;
   const d = Math.floor(m / (24 * 60));
   return `Starts in ${d} ${d === 1 ? 'day' : 'days'}`;
+};
+
+/** A moment in words: "today at 16:00", "tomorrow at 16:00", "on Fri 25 Dec at 16:00". */
+export const atWhen = (ms: number, now = Date.now()) => {
+  const days = Math.round((new Date(ms).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY);
+  return `${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `on ${fmtDate(ms)}`} at ${fmtTime(ms)}`;
 };
 
 /** A period in real dates: "22-28 December", or "29 Dec - 4 Jan" across two months. */
@@ -173,6 +188,20 @@ export const PLANS = [
   { perWeek: 2, label: '2 lessons a week', chosenBy: '58% of families', popular: true },
   { perWeek: 3, label: '3 lessons a week', chosenBy: '18% of families' },
 ];
+
+type Shot = { src: string; alt: string; position?: string };
+const DEFAULT_SHOT: Shot = { src: defaultPicture, alt: 'A box of crayons beside a child who draws', position: '30% 55%' };
+/** The picture of a lesson's topic (sources in the README). A lesson without its own one takes the crayons. */
+const LESSON_SHOTS: Record<string, Shot> = {
+  'Animals at the zoo': { src: zoo, alt: 'A giraffe looks at you', position: '50% 20%' },
+  'Food I like': { src: food, alt: 'A bowl of strawberries', position: '50% 60%' },
+  'The weather today': { src: weather, alt: 'Rain on a clear umbrella' },
+  'In the town': { src: town, alt: 'A red bus drives past Big Ben', position: '50% 40%' },
+  'Holiday stories': { src: holiday, alt: 'The sun rises over the sea' },
+  'Jobs and dreams': { src: jobs, alt: 'A blacksmith at work', position: '50% 40%' },
+  'Our planet': { src: planet, alt: 'Waves reach a beach', position: '50% 70%' },
+};
+export const pictureOf = (deck?: Deck): Shot => LESSON_SHOTS[deck?.title ?? ''] ?? DEFAULT_SHOT;
 
 const DECK_SEED: [Level, string, string[]][] = [
   ['Beginner', 'Hello and goodbye', ['Hello', 'Good morning', 'My name is...', 'How are you?', 'Thank you', 'Goodbye']],

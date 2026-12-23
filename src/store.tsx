@@ -1,6 +1,6 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  ADMIN, LESSON_MINUTES, ME_TEACHER, NOW, PARENT, detect, emailOf, fmtDateTime, seedAlerts, seedChildren, seedDecks, seedEmails,
+  ADMIN, LESSON_MINUTES, ME_TEACHER, NOW, PACKAGES, PARENT, at, detect, emailOf, fmtDateTime, seedAlerts, seedChildren, seedDecks, seedEmails,
   seedIncidents, seedLessons, seedNotices, seedPayouts, seedRecordings, seedTeachers, seedThreads, seedTxns, seedUsers,
   type Alert, type Child, type Classroom, type CommissionChange, type Deck, type Email, type Incident, type Lesson,
   type Msg, type Notice, type Payout, type Recording, type Role, type Teacher, type Thread, type Txn, type UserRow,
@@ -90,6 +90,8 @@ type Store = {
   email: (to: string, subject: string) => void;
   book: (teacherId: string, start: number) => void;
   send: (threadId: string, from: 'parent' | 'teacher', text: string) => string | undefined;
+  /** The conversation of this parent with a teacher; it is opened when there is none yet. Returns its id. */
+  threadWith: (teacherId: string) => string;
   startClass: (lessonId: string) => void;
   cls: (patch: Partial<Classroom>) => void;
   endClass: () => void;
@@ -152,6 +154,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
     return flag;
   }, []);
+
+  const threadWith = useCallback((teacherId: string) => {
+    const known = s.threads.find((t) => t.teacherId === teacherId && t.parent === PARENT.name);
+    if (known) return known.id;
+    const made: Thread = { id: uid('th'), parent: PARENT.name, teacherId, messages: [] };
+    setS((st) => ({ ...st, threads: [made, ...st.threads] }));
+    return made.id;
+  }, [s.threads]);
 
   const startClass = useCallback((lessonId: string) => {
     setS((st) => {
@@ -218,8 +228,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [s.role, s.teachers, s.children, s.childId]);
 
   const value = useMemo<Store>(
-    () => ({ s, set, reset, email, book, send, startClass, cls, endClass, markSeen, me }),
-    [s, set, reset, email, book, send, startClass, cls, endClass, markSeen, me],
+    () => ({ s, set, reset, email, book, send, threadWith, startClass, cls, endClass, markSeen, me }),
+    [s, set, reset, email, book, send, threadWith, startClass, cls, endClass, markSeen, me],
   );
   return <Ctx value={value}>{children}</Ctx>;
 }
@@ -248,6 +258,13 @@ export function newMessageIn(s: State, t: Thread, side: 'parent' | 'teacher'): M
 /** The conversations of one side. */
 export const threadsOf = (s: State, side: 'parent' | 'teacher') =>
   s.threads.filter((t) => (side === 'parent' ? t.parent === PARENT.name : t.teacherId === ME_TEACHER));
+
+/** What waits for the next weekly payout of this teacher: the lessons since the last one, at the teacher's share. */
+export const pendingPayout = (s: State) => {
+  const rate = PACKAGES[0].price * (1 - s.commission / 100);
+  const lessons = s.lessons.filter((l) => l.teacherId === ME_TEACHER && l.status !== 'booked' && l.start > at(-6, 9)).length;
+  return { rate, lessons, amount: lessons * rate };
+};
 
 /** What is new for a role, by the place where it lives: the counts behind the badges in the sidebar and the header. */
 export function useNewCounts() {

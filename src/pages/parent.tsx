@@ -4,7 +4,7 @@ import {
   Space, Table, Tag, Tooltip, Typography,
 } from 'antd';
 import {
-  CalendarOutlined, ClockCircleOutlined, CreditCardOutlined, DownloadOutlined, FileTextOutlined, LineChartOutlined,
+  CalendarOutlined, CreditCardOutlined, DownloadOutlined, FileTextOutlined, LineChartOutlined,
   LockOutlined, MessageOutlined, PlusOutlined, SafetyCertificateOutlined, TeamOutlined, TrophyOutlined, VideoCameraOutlined,
   WalletOutlined,
 } from '@ant-design/icons';
@@ -15,7 +15,7 @@ import ClampText from '../design/base/components/ClampText';
 import EntityCard from '../design/base/components/EntityCard';
 import FactList from '../design/base/components/FactList';
 import FilterBar from '../design/base/components/FilterBar';
-import ItemList, { type ListItem } from '../design/base/components/ItemList';
+import ItemList from '../design/base/components/ItemList';
 import MetricCard from '../design/base/components/MetricCard';
 import PageHead from '../design/base/components/PageHead';
 import PersonAvatar, { Picture } from '../design/base/components/PersonAvatar';
@@ -26,13 +26,13 @@ import SummaryLayout from '../design/base/components/SummaryLayout';
 import TableCard from '../design/base/components/TableCard';
 import Zone, { IconTitle } from '../design/base/components/Zone';
 import {
-  LESSON_MINUTES, LEVELS, LEVEL_LABEL, PACKAGES, PARENT, PLANS, TZ, firstName, fmtDate, fmtDateTime, fmtTime, gbp, until,
+  LESSON_MINUTES, LEVELS, LEVEL_LABEL, PACKAGES, PARENT, PLANS, TZ, atWhen, firstName, fmtDate, fmtDateTime, fmtTime, gbp, pictureOf, until,
   type Child, type Lesson, type Level, type Txn,
 } from '../data';
 import { newMessageIn, threadsOf, uid, useStore } from '../store';
 import {
-  AGE_STATUS, Attention, EmptyList, Field, PhoneRows, PublicFrame, RecordingPlayer, SlotPicker, TXN_STATUS, VERIFIED, selectFilter,
-  useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery, type From,
+  AGE_STATUS, EmptyList, Field, HomeTop, PhoneRows, PublicFrame, RecordingPlayer, SlotPicker, TXN_STATUS, VERIFIED, selectFilter,
+  useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery, type From, type Waiting,
 } from '../ui';
 
 const HOUR = 3_600_000;
@@ -158,7 +158,7 @@ function RescheduleDialog({ lesson, onClose }: { lesson: Lesson | null; onClose:
 }
 
 export function ParentDashboard() {
-  const { s, set, me } = useStore();
+  const { s, set, threadWith } = useStore();
   const { gap } = useDesign();
   const navigate = useNavigate();
   const open = useOpen('Dashboard', '/parent');
@@ -175,42 +175,62 @@ export function ParentDashboard() {
   const next = upcoming[0];
   const nameOf = (teacherId?: string) => s.teachers.find((t) => t.id === teacherId)?.name ?? 'your teacher';
 
-  // What needs the parent now, each item one click from acting (B11, B12).
-  const attention: ListItem[] = [];
-  if (next && next.start - now < HOUR) {
+  // What needs the parent now, the most urgent first, each one click from acting (UX47, B11, B12).
+  const waiting: Waiting[] = [];
+  if (next) {
     const kid = firstName(next.student);
-    attention.push({
-      key: 'next', icon: <VideoCameraOutlined />, tone: 'primary', title: `${kid} ${until(next.start, now).toLowerCase()}`,
-      meta: `At ${fmtTime(next.start)} with ${nameOf(next.teacherId)}`,
-      action: <Button onClick={() => { set((st) => ({ ...st, childId: next.childId ?? st.childId, role: 'student' })); navigate('/student'); }}>Join as {kid}</Button>,
-    });
+    const soon = next.start - now < HOUR;
+    const deck = s.decks.find((d) => d.id === next.deckId);
+    const lesson: Waiting = {
+      key: 'next', icon: <VideoCameraOutlined />, tone: 'primary',
+      story: 'WBS 28, Profile Selection Gate; WBS 50, Request Lesson Reschedule (the lessons on the dashboard); WBS 60, Join Live Classroom',
+      headline: `${kid}'s lesson ${until(next.start, now).toLowerCase()}`,
+      detail: `${deck?.title ?? 'English'} with ${nameOf(next.teacherId)}, ${atWhen(next.start, now)}.`,
+      picture: pictureOf(deck),
+      button: soon
+        ? { label: `Join as ${kid}`, icon: <VideoCameraOutlined />, onClick: () => { set((st) => ({ ...st, childId: next.childId ?? st.childId, role: 'student' })); navigate('/student'); } }
+        : { label: `Message ${firstName(nameOf(next.teacherId))}`, icon: <MessageOutlined />, onClick: () => navigate(`/parent/messages?t=${threadWith(next.teacherId)}`) },
+    };
+    waiting.push(lesson);
   }
-  if (s.pending) attention.push({
-    key: 'pending', icon: <CalendarOutlined />, tone: 'warning', title: `Finish your booking with ${nameOf(s.pending.teacherId)}`,
-    meta: `${fmtDateTime(s.pending.start)}. We book this time when the payment succeeds.`,
-    action: <Button onClick={() => open('/parent/packages')}>Continue booking</Button>,
-  });
-  if (s.credits <= 1 && !s.pending) attention.push({
-    key: 'credits', icon: <WalletOutlined />, tone: 'warning', title: s.credits === 1 ? '1 lesson credit left' : 'No lesson credits left',
-    meta: 'Buy more to keep booking.',
-    action: <Button onClick={() => open('/parent/packages')}>Buy lessons</Button>,
+  if (s.pending) {
+    const booking: Waiting = {
+      key: 'pending', icon: <CalendarOutlined />, tone: 'warning',
+      story: 'WBS 46, Book Single Lesson; WBS 57, Secure Checkout with Stripe',
+      headline: `Finish your booking with ${nameOf(s.pending.teacherId)}`,
+      detail: `${fmtDateTime(s.pending.start)}. We book this time when the payment succeeds.`,
+      button: { label: 'Continue booking', onClick: () => open('/parent/packages') },
+    };
+    // Only a lesson that starts within the hour is more urgent than a time that is not booked yet.
+    if (next && next.start - now < HOUR) waiting.push(booking);
+    else waiting.unshift(booking);
+  } else if (s.credits <= 1) waiting.push({
+    key: 'credits', icon: <WalletOutlined />, tone: 'warning',
+    story: 'WBS 53, Select Lesson Package; WBS 55, View Payment History (the credit balance)',
+    headline: 'Buy lessons to keep booking',
+    detail: s.credits === 1 ? 'Your last lesson credit books one more lesson.' : 'You have used all your lesson credits.',
+    button: { label: 'Buy lessons', onClick: () => open('/parent/packages') },
   });
   for (const t of threadsOf(s, 'parent')) {
     const m = newMessageIn(s, t, 'parent');
-    if (m) attention.push({
-      key: t.id, icon: <MessageOutlined />, tone: 'primary', title: `New message from ${nameOf(t.teacherId)}`, meta: <ClampText lines={2}>{m.text}</ClampText>,
-      action: <Button onClick={() => navigate(`/parent/messages?t=${t.id}`)}>Reply</Button>,
+    if (m) waiting.push({
+      key: t.id, icon: <MessageOutlined />, tone: 'primary', story: 'WBS 41, Out-of-Classroom Messaging',
+      headline: `New message from ${nameOf(t.teacherId)}`, detail: m.text, meta: <ClampText lines={2}>{m.text}</ClampText>,
+      button: { label: 'Reply', onClick: () => navigate(`/parent/messages?t=${t.id}`) },
     });
   }
 
   return (
     <Flex vertical gap={24}>
-      <PageHead title={`Welcome, ${firstName(me.name)}`} sub="What needs you now, your next lessons and your family." />
-      <Attention items={attention} />
+      <HomeTop page="Dashboard" waiting={waiting} idle={{
+        story: 'WBS 46, Book Single Lesson; WBS 41, Out-of-Classroom Messaging',
+        headline: 'No lesson is booked yet',
+        detail: 'Choose a teacher and a free time with "Book a lesson" at the top of the page.',
+        button: { label: 'Open messages', icon: <MessageOutlined />, onClick: () => navigate('/parent/messages') },
+      }} />
       <Row gutter={[gap, gap]}>
-        <Col xs={24} sm={12} lg={8}><MetricCard label="Next lesson" value={next ? fmtTime(next.start) : '-'} sub={next ? `${firstName(next.student)}, ${fmtDate(next.start)} - ${until(next.start, now)}` : 'No lesson booked'} tone="primary" icon={<ClockCircleOutlined />} /></Col>
-        <Col xs={24} sm={12} lg={8}><MetricCard label="Lesson credits left" value={s.credits} sub={`1 credit is 1 lesson of ${LESSON_MINUTES} minutes`} icon={<WalletOutlined />} /></Col>
-        <Col xs={24} sm={12} lg={8}><MetricCard label="Lessons booked" value={upcoming.length} sub={`Times shown in ${TZ}`} icon={<CalendarOutlined />} /></Col>
+        <Col xs={24} sm={12}><MetricCard label="Lesson credits left" value={s.credits} sub={`1 credit is 1 lesson of ${LESSON_MINUTES} minutes`} tone="primary" icon={<WalletOutlined />} /></Col>
+        <Col xs={24} sm={12}><MetricCard label="Lessons booked" value={upcoming.length} sub={`Times shown in ${TZ}`} icon={<CalendarOutlined />} /></Col>
       </Row>
       <Card title={<IconTitle icon={<CalendarOutlined />}>Upcoming lessons</IconTitle>} extra={<span className="section-desc">You can move a lesson up to 12 hours before it starts</span>}>
         <ItemList
@@ -225,7 +245,6 @@ export function ParentDashboard() {
               lead: <PersonAvatar name={l.student} />,
               title: `${firstName(l.student)} with ${teacher?.name ?? 'a teacher'}`,
               meta: `${fmtDateTime(l.start)}, ${LESSON_MINUTES} minutes${late ? '. Too late to move.' : ''}`,
-              extra: <span className="key-fact"><ClockCircleOutlined /> {until(l.start, now)}</span>,
               action: late ? (
                 <Tooltip title="This lesson starts in less than 12 hours, so its time is fixed. The lesson credit is used if the child does not attend.">
                   <Button disabled>Move lesson</Button>
@@ -322,7 +341,7 @@ export function TeacherDirectory() {
 
 export function TeacherProfile() {
   const { id } = useParams();
-  const { s, set, book } = useStore();
+  const { s, set, book, threadWith } = useStore();
   const { gap } = useDesign();
   const navigate = useNavigate();
   const from = useFrom({ path: '/parent/teachers', label: 'Teachers', nav: '/parent/teachers' });
@@ -348,15 +367,7 @@ export function TeacherProfile() {
       open('/parent/packages');
     }
   };
-  const openThread = () => {
-    let th = s.threads.find((t) => t.teacherId === teacher.id && t.parent === PARENT.name);
-    if (!th) {
-      th = { id: uid('th'), parent: PARENT.name, teacherId: teacher.id, messages: [] };
-      const made = th;
-      set((st) => ({ ...st, threads: [made, ...st.threads] }));
-    }
-    navigate(`/parent/messages?t=${th.id}`);
-  };
+  const openThread = () => navigate(`/parent/messages?t=${threadWith(teacher.id)}`);
 
   if (done) {
     return (
