@@ -3,7 +3,7 @@
 A clickable demo of the Phase 1 screens. All data is sample data. `npm run dev` starts it, `npm run build` writes one
 self-contained file to `dist/index.html`.
 
-The design layer in `src/design/` comes from `global-demo-app-creation-skill` (Flat 2.0, round 9). Do not edit it here:
+The design layer in `src/design/` comes from `global-demo-app-creation-skill` (Flat 2.0, round 10). Do not edit it here:
 re-run the skill's install script to update it.
 
 ## Pictures

@@ -808,6 +808,7 @@ function varsOf(d: Design): Record<string, string> {
     '--ds-f2-popover': s.popover,
     '--ds-f2-dialog': s.dialog,
     '--ds-f2-inset': s.inset,
+    '--ds-plate': s.inset,
     '--ds-f2-field-lift': s.fieldLift,
     '--ds-f2-line': s.line,
     '--ds-f2-ink': s.ink,

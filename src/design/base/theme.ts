@@ -237,7 +237,10 @@ function withFieldStates(theme: ThemeConfig): ThemeConfig {
 const TAG_STATUS = ['Success', 'Info', 'Warning', 'Error'] as const;
 
 /** The soft pair of each status and the neutral fill of tags (UX33): fills that stand off the card (1.3:1) and the
- *  page behind it, labels at 4.5:1 on the fill. antd's own pale fills blend into a white card and a grey page. */
+ *  page behind it, labels at 4.5:1 on the fill. antd's own pale fills blend into a white card and a grey page.
+ *  --ds-plate is the pale grey for something to read on a card (a message, a list pane, UX40): a step off the card,
+ *  lighter than a tag; --ds-plate-link is the link on it and --ds-chip-primary-ink the number on a brand-tinted box, both
+ *  at 4.5:1. A card that is not a plain colour (glass) sets none of them; CSS reads them with a fallback. */
 export function tagTones(theme: ThemeConfig): Record<string, string> {
   const t = antdTheme.getDesignToken(theme);
   const card = t.colorBgContainer;
@@ -253,6 +256,9 @@ export function tagTones(theme: ThemeConfig): Record<string, string> {
   }
   const ink = luminance(card) > 0.5 ? '#101828' : '#FFFFFF';
   vars['--ds-tag-neutral-bg'] = neutralTone(ink, card, page);
+  vars['--ds-plate'] = neutralTone(ink, card, card, 1.09);
+  if (isHex(t.colorLink)) vars['--ds-plate-link'] = ensureContrast(mix(t.colorLink, ink, 0.2), vars['--ds-plate'], 4.5);
+  if (isHex(t.colorPrimary)) vars['--ds-chip-primary-ink'] = ensureContrast(mix(t.colorPrimary, ink, 0.5), mix(card, t.colorPrimary, 0.2), 4.5);
   return vars;
 }
 

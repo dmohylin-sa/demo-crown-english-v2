@@ -14,7 +14,8 @@ import ExpandToggle from './ExpandToggle';
 // It also prepares the dark island: the same design built for dark mode, for the one block that is dark on a light page
 // (references/ux-layout.md UX47). DarkIsland.tsx uses it; its --ds-* variables sit on the class ds-dark.
 // App-wide antd defaults live here too, so no page repeats them: dialogs open in the middle of the screen (UX34) and
-// a table row's details open from a chevron, not a plus (UX24).
+// a table row's details open from a chevron, not a plus (UX24). While a stage of the page is full screen, dialogs, side
+// panels, menus and messages open inside it (UX42): the browser shows nothing else.
 
 const STORAGE_KEY = 'ui-theme-mode';
 const VARS_ID = 'ds-design-vars';
@@ -76,6 +77,17 @@ function subscribeTouch(onChange: () => void) {
 }
 const readTouch = () => window.matchMedia?.(TOUCH_QUERY).matches ?? false;
 
+/** The element that is full screen, when the page's overlays have to open inside it. A stage that sits in a dialog or a
+ *  side panel is left out: that overlay would move into its own content. MediaFrame then serves its own controls. */
+function subscribeStage(onChange: () => void) {
+  document.addEventListener('fullscreenchange', onChange);
+  return () => document.removeEventListener('fullscreenchange', onChange);
+}
+const readStage = (): HTMLElement | null => {
+  const el = document.fullscreenElement;
+  return el instanceof HTMLElement && el !== document.documentElement && !el.closest('.ant-modal-root, .ant-drawer') ? el : null;
+};
+
 export function DesignProvider({ config, children }: { config: DesignConfig; children: ReactNode }) {
   // The app follows the device theme, live, until the person picks a mode in the user menu; choosing the mode the
   // device already has hands the choice back to the device.
@@ -85,6 +97,7 @@ export function DesignProvider({ config, children }: { config: DesignConfig; chi
   const [chosen, setChosen] = useState<ThemeMode | null>(readSavedMode);
   const mode: ThemeMode = chosen ?? (followsDevice ? device : defaultMode);
   const touch = useSyncExternalStore(subscribeTouch, readTouch, () => false);
+  const stage = useSyncExternalStore(subscribeStage, readStage, () => null);
   const built = useMemo(() => buildDesign(config, mode, { touch }), [config, mode, touch]);
   const nav: NavMode = config.nav === 'pinned' ? 'pinned' : 'floating';
   // The island is a whole second build, not a few overridden colours, so every pair the theme checks (labels on fills,
@@ -168,7 +181,7 @@ export function DesignProvider({ config, children }: { config: DesignConfig; chi
 
   return (
     <DesignContext value={value}>
-      <ConfigProvider theme={built.theme} modal={{ centered: true }} table={{ expandable: { expandIcon: (p) => <ExpandToggle {...p} /> } }}>
+      <ConfigProvider theme={built.theme} getPopupContainer={stage ? () => stage : undefined} modal={{ centered: true }} table={{ expandable: { expandIcon: (p) => <ExpandToggle {...p} /> } }}>
         <AntdApp>{children}</AntdApp>
       </ConfigProvider>
     </DesignContext>

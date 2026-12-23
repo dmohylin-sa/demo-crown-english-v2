@@ -25,8 +25,10 @@
   --ds-f2-field-focus: var(--ds-f2-card);
 }
 
-/* card place: cards, overlays and the sidebar card. Controls rest flat; a primary there has no glow. */
-:root[data-design-style="flat-2"] :is(.ant-card, .ant-modal-container, .ant-drawer-section, .ant-popover-container, .app-sider) {
+/* card place: cards, overlays, the sidebar card, and a card row that lies on the page. Controls rest flat; a primary
+   there has no glow. */
+:root[data-design-style="flat-2"] :is(.ant-card, .ant-modal-container, .ant-drawer-section, .ant-popover-container, .app-sider),
+:root[data-design-style="flat-2"] .item-list.is-cards:not(:is(.ant-card, .ant-modal-container, .ant-drawer-section, .ant-popover-container, .app-sider) *) > .item-row {
   --ds-f2-place: var(--ds-f2-inset);
   --ds-f2-place-sh: 0 0 #0000;
   --ds-f2-place-sh-hover: var(--ds-f2-ctl-hover);
@@ -184,6 +186,8 @@
 /* S11: a clickable card keeps its surface and lifts one step, with no move and no border */
 :root[data-design-style="flat-2"] .ant-card.ant-card-hoverable:hover { transform: none; border-color: transparent; box-shadow: var(--ds-f2-card-hover); }
 :root[data-design-style="flat-2"] .ant-card.ant-card-hoverable:active { box-shadow: var(--ds-f2-card-rest); background-image: linear-gradient(var(--ds-f2-tint-press), var(--ds-f2-tint-press)); }
+/* a card row on the page (UX37) is a card: the same surface and resting shadow */
+:root[data-design-style="flat-2"] .item-list { --ds-page-row-bg: var(--ds-f2-card-fill); --ds-page-row-shadow: var(--ds-f2-card-rest); }
 :root[data-design-style="flat-2"] .ant-card .ant-card-head { min-height: 0; padding: 24px 24px 0; border-bottom: 0; font-weight: 600; letter-spacing: 0; }
 :root[data-design-style="flat-2"] .ant-card .ant-card-head-title { font-size: 16px; line-height: 24px; font-weight: 600; }
 /* small cards: one 16 inset for head and body (:where keeps the table well rule above it) */

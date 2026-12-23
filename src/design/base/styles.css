@@ -169,6 +169,9 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 .eyebrow { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ant-color-primary); }
 .section-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; margin: 0; color: var(--ant-color-text-heading); }
 .section-desc { margin: 2px 0 0; font-size: 14px; color: var(--ant-color-text-secondary); }
+/* At the right end of a card head or a zone head it stands beside the title, not under it: no offset, so both share
+   one middle line. The repeated class outranks the margin a style gives it. */
+:root :is(.ant-card-extra, .zone-extra) .section-desc.section-desc.section-desc { margin: 0; }
 
 /* ---- Count badges ---- */
 .ant-badge .ant-badge-count { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -565,6 +568,8 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
 .table-card.is-fill .ant-table-body { flex: 1 1 0; min-height: 0; max-height: none !important; }
 /* An empty list centres its empty state in the rows area instead of leaving it at the top. */
 .table-card.is-fill .ant-table-body > table:has(.ant-table-placeholder) { height: 100%; }
+/* A sentence in an empty table is read, so it has the muted ink; antd gives it the ink of disabled text. */
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder > td { color: var(--ant-color-text-secondary); }
 .table-card-toolbar { margin-bottom: 12px; }
 .table-card-toolbar:empty { display: none; }
 /* With tabs, the toolbar shares their row: tabs left, search and filters right (UX10). */
@@ -580,6 +585,10 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
 /* A fill page ends 24 px above the window's bottom: the style's tall page-end padding would push it off screen.
    The doubled class outranks every style's .content-wrap padding. */
 :root .content-wrap.content-wrap:has(:is(.table-card, .fill-card).is-fill) { padding-bottom: 24px; }
+/* One page: only the count, no page controls (UX24). The row keeps its height, so a note still sits on its line. */
+.ant-table-pagination:not(.ant-pagination-simple):not(:has(.ant-pagination-item ~ .ant-pagination-item)) { min-height: var(--ant-pagination-item-size-actual, 32px); }
+.ant-table-pagination:not(.ant-pagination-simple):not(:has(.ant-pagination-item ~ .ant-pagination-item)) > :is(.ant-pagination-prev, .ant-pagination-next, .ant-pagination-item) { display: none; }
+.ant-table-pagination:not(.ant-pagination-simple):not(:has(.ant-pagination-item ~ .ant-pagination-item, .ant-pagination-options)) > .ant-pagination-total-text { margin-inline-end: 0; }
 
 /* ---- Filter bar (FilterBar, UX10): search, the filters at fixed widths, "Clear filters", list tools right ---- */
 .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
@@ -617,6 +626,7 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0;
 }
 .entity-card-note { flex: 1 1 160px; min-width: 0; color: var(--ant-color-text-secondary); font-size: 13px; }
+.entity-card-note > .key-fact { display: flex; } /* a block of its own: centred on the button beside it */
 /* A card with one action and no note: one full-width button named for what it gives ("Download spec sheet"). */
 .entity-card-actions:only-child > .ant-btn:only-child { flex: 1 1 auto; }
 .entity-card-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
@@ -627,7 +637,9 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
 .entity-card-title { flex: 1 1 auto; min-width: 0; font-family: var(--ds-font-heading); font-size: 16px; font-weight: 700; line-height: 1.4; color: var(--ant-color-text-heading); }
 .entity-card-extra { flex: none; display: inline-flex; }
 .entity-card-extra .ant-tag { margin-inline-end: 0; }
-.entity-card.has-cover > .ant-card-cover { overflow: hidden; }
+/* The picture lies under the card's hover ring, so the ring closes round the whole card (UX34). */
+.entity-card.has-cover { isolation: isolate; }
+.entity-card.has-cover > .ant-card-cover { position: relative; z-index: -1; overflow: hidden; }
 
 /* ---- Cropped text and lists: "..." and the full text on hover, only when cut (UX18, UX20) ---- */
 .clamp-text { min-width: 0; max-width: 100%; color: inherit; font-size: inherit; }
@@ -714,25 +726,41 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 :is(h2, h3).icon-title { font-size: 16px; line-height: 24px; }
 .icon-title-icon { display: inline-flex; flex: none; font-size: 16px; color: var(--ant-color-text-secondary); }
 .icon-title-text { min-width: 0; }
+.ant-card-head-title > .icon-title { display: flex; } /* no inline line box under it: it is centred on what stands at the right */
 
-/* ---- Item rows (ItemList, UX37): icon chip top left, title and one muted line, status and controls right ---- */
+/* ---- Item rows (ItemList, UX37): icon chip left, title and one muted line, status and controls right ---- */
 .item-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; }
 .item-row { display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 12px 0; }
 .item-list.is-plain > .item-row + .item-row { border-top: 1px solid var(--ds-divider, var(--ant-color-border-secondary)); }
 .item-list.is-plain > .item-row:first-child { padding-top: 0; }
 .item-list.is-plain > .item-row:last-child { padding-bottom: 0; }
 .item-list.is-cards { gap: 8px; }
-/* A card row shows its edge on a card and on the page: a faint plate and a hairline around it (UX37). */
+/* A card row shows its edge on a card and on the page (UX37). On the page it is a card: the card's own surface and
+   shadow (a style sets --ds-page-row-bg and --ds-page-row-shadow to its card recipe; no shadow is 0 0 #0000, never
+   none, because the hover adds a line to it). Inside a card or a panel it is a faint plate with a hairline. The place
+   sets two variables and one rule reads them, so no style outranks a place. */
+.item-list.is-cards {
+  --ds-row-bg: var(--ds-page-row-bg, var(--ant-color-bg-container));
+  --ds-row-shadow: var(--ds-page-row-shadow, inset 0 0 0 1px var(--ds-divider, var(--ant-color-border-secondary)), 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 18px rgba(16, 24, 40, 0.05));
+}
+:is(.ant-card, .ant-modal-container, .ant-drawer-section, .ant-popover-container) .item-list.is-cards {
+  --ds-row-bg: color-mix(in srgb, var(--ant-color-text) 3%, var(--ant-color-bg-container));
+  --ds-row-shadow: inset 0 0 0 1px var(--ds-divider, var(--ant-color-border-secondary));
+}
 .item-list.is-cards > .item-row {
   padding: 12px 14px; border-radius: var(--ds-radius-panel, 12px);
-  background: color-mix(in srgb, var(--ant-color-text) 3%, var(--ant-color-bg-container));
-  box-shadow: inset 0 0 0 1px var(--ds-divider, var(--ant-color-border-secondary));
+  background: var(--ds-row-bg); box-shadow: var(--ds-row-shadow);
 }
 .item-list.is-grid { display: grid; grid-template-columns: repeat(var(--item-cols, 3), minmax(0, 1fr)); }
-.item-list.is-grid > .item-row { flex-wrap: wrap; height: 100%; box-sizing: border-box; }
+/* The cards of a row are equally high and each centres its row in that height, so the buttons stand level across the
+   cards. In a narrow card the controls take a line of their own at the bottom. The width of the card decides, not the
+   length of its label: so every card of the row does the same. */
+.item-list.is-grid > .item-row { flex-wrap: wrap; height: 100%; box-sizing: border-box; container: item-card / inline-size; }
 .item-list.is-grid > .item-row > .item-row-body { flex: 1 1 96px; }
+@container item-card (width > 300px) { .item-list.is-grid > .item-row:has(> .item-row-action) > .item-row-body { flex-basis: 0; } }
+@container item-card (width <= 300px) { .item-list.is-grid > .item-row > .item-row-action { flex: 1 1 100%; align-self: flex-end; justify-content: flex-end; } }
 /* Numbered rows (ordered): the chip carries 1, 2, 3. Solid chips (chip="solid"): the tone fills the box. */
-.item-row-icon.is-number { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ant-color-text-heading); }
+.item-row-icon.is-number { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .item-list.chip-solid .item-row-icon { color: var(--ant-color-bg-container); background: var(--ant-color-text-secondary); }
 .item-list.chip-solid .item-row-icon.tone-primary { color: var(--ds-on-primary, #fff); background: var(--ant-color-primary); }
 .item-list.chip-solid .item-row-icon.tone-success { background: var(--ds-tag-success-ink, var(--ant-color-success)); }
@@ -743,6 +771,8 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
   display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
   color: var(--ant-color-text-secondary); background: var(--ds-tag-neutral-bg, var(--ant-color-fill-secondary));
 }
+/* Numbers carry the brand tint; a grey box is for a neutral kind. A tone still wins. */
+.item-row-icon.is-number { color: var(--ds-chip-primary-ink, color-mix(in srgb, var(--ant-color-primary) 40%, var(--ant-color-text-heading))); background: var(--ds-chip-primary-bg); }
 .item-row-icon.tone-primary { color: var(--ant-color-primary); background: var(--ds-chip-primary-bg); }
 .item-row-icon.tone-success { color: var(--ds-tag-success-ink, var(--ant-color-success)); background: var(--ds-tag-success-bg, var(--ant-color-success-bg)); }
 .item-row-icon.tone-warning { color: var(--ds-tag-warning-ink, var(--ant-color-warning)); background: var(--ds-tag-warning-bg, var(--ant-color-warning-bg)); }
@@ -754,12 +784,19 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 .item-row-extra, .item-row-action { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; }
 .item-row-extra { font-size: 13px; color: var(--ant-color-text-secondary); }
 .item-row-extra .ant-tag { margin-inline-end: 0; }
+/* One middle line: the avatar or the icon box, the text, the status and the controls. Only where nothing but text
+   stands beside an icon or a number, the box stays on the first line when the text wraps; its offset centres it on a
+   title with one line under it (40 px). */
+.item-row > :is(.item-row-lead, .item-row-extra, .item-row-action),
+.item-row:has(> :is(.item-row-lead, .item-row-extra, .item-row-action)) > :is(.item-row-icon, .item-row-body) { align-self: center; }
+.item-row:has(> .item-row-action) > .item-row-body { min-height: var(--ant-control-height, 36px); }
+.item-row:has(.item-row-meta):not(:has(> :is(.item-row-extra, .item-row-action))) > .item-row-icon { margin-top: 4px; }
 .item-row.is-clickable { cursor: pointer; border-radius: 10px; }
 .item-list.is-plain > .item-row.is-clickable { padding-inline: 10px; }
 .item-list.is-plain > .item-row.is-clickable, .item-list.is-plain > .item-row.is-clickable + .item-row { border-top-color: transparent; }
 @media (hover: hover) {
   .item-row.is-clickable:hover { background: var(--ant-color-fill-tertiary); }
-  .item-list.is-cards > .item-row.is-clickable:hover { background: color-mix(in srgb, var(--ant-color-text) 7%, var(--ant-color-bg-container)); box-shadow: inset 0 0 0 1px var(--ds-edge); }
+  .item-list.is-cards > .item-row.is-clickable:hover { background: color-mix(in srgb, var(--ant-color-text) 7%, var(--ant-color-bg-container)); box-shadow: inset 0 0 0 1px var(--ds-edge), var(--ds-row-shadow); }
 }
 .item-row.is-clickable:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 1px; }
 .item-list-empty { margin: 0; color: var(--ant-color-text-secondary); }
@@ -900,14 +937,24 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 }
 /* Controls on a stage are one family in every style: round, light on the dark bar; primary (a tool that is on) and
    danger (leave, end) keep the style's own fills. The tripled class outranks a style's button rules. */
-.media-frame.media-frame.media-frame .media-frame-controls .ant-btn:not(.ant-btn-color-primary):not(.ant-btn-color-dangerous) {
+.media-frame.media-frame.media-frame .media-frame-controls .ant-btn:not(.ant-btn-color-primary):not(.ant-btn-color-dangerous):not(:disabled) {
   color: #fff; background: rgba(255, 255, 255, 0.16); border-color: transparent; box-shadow: none; transform: none;
 }
 .media-frame.media-frame.media-frame .media-frame-controls .ant-btn:not(.ant-btn-color-primary):not(.ant-btn-color-dangerous):not(:disabled):hover { color: #fff; background: rgba(255, 255, 255, 0.3); }
-.media-frame.media-frame.media-frame .media-frame-controls .ant-btn:disabled { color: rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.08); border-color: transparent; }
+.media-frame.media-frame.media-frame .media-frame-controls .ant-btn:disabled { color: rgba(255, 255, 255, 0.38); background: rgba(255, 255, 255, 0.08); border-color: transparent; box-shadow: none; transform: none; }
 .media-frame.media-frame.media-frame .ant-btn.ant-btn.media-frame-full { color: #fff; background: rgba(0, 0, 0, 0.64); border-color: transparent; box-shadow: none; transform: none; }
 .media-frame.media-frame.media-frame .ant-btn.ant-btn.media-frame-full:hover { color: #fff; background: rgba(0, 0, 0, 0.8); }
 .media-frame.is-full { width: 100vw; height: 100vh; aspect-ratio: auto !important; border-radius: 0; }
+/* The people of a call stay on the full screen stage: small tiles in the bottom right corner, above the controls
+   bar where the two would meet. */
+.media-frame-inset { position: absolute; z-index: 1; bottom: 16px; inset-inline-end: 16px; display: flex; flex-direction: column; gap: 8px; }
+.media-frame-inset > * { width: 220px; }
+.media-player > .media-frame-inset { bottom: 76px; }
+@media (max-width: 991px) { .media-frame-inset { bottom: 76px; } }
+@media (max-width: 640px), (max-height: 560px) {
+  .media-frame-inset { flex-direction: row; }
+  .media-frame-inset > * { width: 120px; }
+}
 .media-player > .media-frame-controls { left: 10px; right: 10px; transform: none; max-width: none; border-radius: 14px; padding: 6px 10px; }
 .media-player-seek.ant-slider { flex: 1 1 120px; min-width: 60px; margin: 0 6px; }
 .media-frame.media-frame .media-player-seek.ant-slider .ant-slider-rail { background: rgba(255, 255, 255, 0.3); }
@@ -919,16 +966,25 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 .fill-card.is-fill { display: flex; flex-direction: column; }
 .fill-card.is-fill > .ant-card-head { flex: none; }
 .fill-card.is-fill > .ant-card-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.fill-card > .ant-card-body:has(> .split-view) { padding: 0; border-radius: inherit; overflow: hidden; }
+/* The repeated classes outrank the card padding a style sets for a phone: the panes keep their own. */
+:root .fill-card.fill-card.fill-card > .ant-card-body.ant-card-body:has(> .split-view) { padding: 0; border-radius: inherit; overflow: hidden; }
 .split-view { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: var(--split-side, 300px) minmax(0, 1fr); }
 .fill-card:not(.is-fill) .split-view { min-height: 420px; }
-/* The list is a tinted plate, so the two panes read as two; the row that is open takes the card's own surface. */
+/* The list is a tinted plate inset in the card, never flush with its edge, where it would merge with the page; the row
+   that is open takes the card's own surface. Inner corners run parallel to the card's: outer radius minus the padding
+   between them, 6 px at least, and never rounder than the card (square cards keep square plates). A style whose cards
+   do not use --ds-radius-card sets --split-radius to its card radius. */
+.split-view { --split-pad: 8px; --split-radius: var(--ds-radius-card, 16px); }
 .split-view-side {
-  min-width: 0; min-height: 0; overflow-y: auto; padding: 8px;
-  background: color-mix(in srgb, var(--ant-color-text) 5%, var(--ant-color-bg-container));
-  border-inline-end: 1px solid var(--ds-divider, var(--ant-color-border-secondary));
+  min-width: 0; min-height: 0; overflow-y: auto; padding: var(--split-pad);
+  margin: var(--split-pad) 0 var(--split-pad) var(--split-pad);
+  border-radius: min(var(--split-radius), max(6px, calc(var(--split-radius) - var(--split-pad))));
+  background: var(--ds-plate, var(--ant-color-fill-tertiary));
 }
-.split-view-side .item-list.is-plain > .item-row { padding: 10px; border-top: 0; border-radius: 10px; }
+.split-view-side .item-list.is-plain > .item-row {
+  padding: 10px; border-top: 0;
+  border-radius: min(var(--split-radius), max(6px, calc(var(--split-radius) - 2 * var(--split-pad))));
+}
 .split-view-side .item-row.is-selected { background: var(--ant-color-bg-container); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1); }
 .split-view-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .split-view-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 16px; border-bottom: 1px solid var(--ds-divider, var(--ant-color-border-secondary)); }
@@ -959,7 +1015,6 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
     color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 12%, var(--ant-color-bg-container)));
 }
 .picture-initials { font-family: var(--ds-font-heading); font-size: 40px; font-weight: 700; line-height: 1; color: color-mix(in srgb, var(--avatar-color, var(--ant-color-primary)) 62%, var(--ant-color-text-heading)); }
-.ant-card-cover > .picture { border-radius: inherit; }
 
 /* ---- Choose and confirm (SummaryLayout, UX39): the summary stays in view beside the choices ---- */
 @media (min-width: 992px) {
@@ -989,13 +1044,16 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
 .picture.is-rounded { border-radius: var(--ds-radius-panel, 12px); }
 
 /* ---- Conversation bubbles (UX40): theirs on the neutral plate, mine on the accent tint, small facts under the text ---- */
-.chat-bubble { align-self: flex-start; max-width: min(560px, 85%); padding: 10px 14px; border-radius: 16px; border-end-start-radius: 6px; background: var(--ds-tag-neutral-bg, var(--ant-color-fill-tertiary)); color: var(--ant-color-text); overflow-wrap: anywhere; }
+.chat-bubble { align-self: flex-start; max-width: min(560px, 85%); padding: 10px 14px; border-radius: 16px; border-end-start-radius: 6px; background: var(--ds-plate, var(--ant-color-fill-tertiary)); color: var(--ant-color-text); overflow-wrap: anywhere; }
 .chat-bubble.is-mine { align-self: flex-end; border-end-start-radius: 16px; border-end-end-radius: 6px; background: var(--ant-color-primary-bg); }
 .chat-meta { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 12px; color: var(--ant-color-text-secondary); }
 .chat-bubble:not(.is-mine) > .chat-meta { justify-content: space-between; }
 .chat-meta-icon { display: inline-flex; border-radius: 4px; }
 .chat-meta-icon:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 2px; }
 .chat-meta-action.ant-btn { height: auto; padding: 0; font-size: 12px; }
+/* The link of a bubble reads 4.5:1 on the plate: the link colour with a little of the ink. */
+.chat-meta .chat-meta-action.ant-btn.ant-btn-variant-link:not(:disabled):not(.ant-btn-disabled) { color: var(--ds-plate-link, color-mix(in srgb, var(--ant-color-link, var(--ant-color-primary)) 80%, var(--ant-color-text-heading))); }
+@media (hover: hover) { .chat-meta .chat-meta-action.ant-btn:not(:disabled):hover { text-decoration: underline; text-underline-offset: 2px; } }
 
 /* A tag that explains itself on hover or focus (StatusTag hint, B7). */
 .ant-tag.has-hint { cursor: help; }
@@ -1047,7 +1105,7 @@ div.clamp-text, .clamp-text.ant-typography { margin: 0; }
   .slot-grid.is-rows > .slot-day { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .slot-day-name { line-height: 1.4; }
   .split-view { grid-template-columns: minmax(0, 1fr); }
-  .split-view-side { max-height: 38vh; border-inline-end: 0; border-bottom: 1px solid var(--ant-color-border-secondary); }
+  .split-view-side { max-height: 38vh; margin: var(--split-pad) var(--split-pad) 0; }
   .item-row { flex-wrap: wrap; }
   .item-row-body { flex: 1 1 0; }
   .item-row-action { flex: 1 1 100%; justify-content: flex-end; }

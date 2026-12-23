@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, Slider, Tooltip } from 'antd';
+import { Button, ConfigProvider, Slider, Tooltip } from 'antd';
 import { CaretRightFilled, FullscreenExitOutlined, FullscreenOutlined, PauseOutlined } from '@ant-design/icons';
 
 // A stage for media (references/ux-layout.md UX42): a video tile, a call, a recording, a slide or a document page.
@@ -7,6 +7,9 @@ import { CaretRightFilled, FullscreenExitOutlined, FullscreenOutlined, PauseOutl
 // (a label chip, bottom left: "Guest - Leo Smith", "Host - you"), and carries its controls on top of itself: a bar at
 // the bottom centre that shows on hover and focus and stays on a touch screen. `fullscreen` adds the full screen
 // button. A stage is always the dark plate, in light mode too.
+// In full screen the browser shows this element and nothing else, so `inset` brings the people of a call along as
+// small tiles in the corner, and the menus and tooltips of the controls open inside the stage (DesignProvider does the
+// same for the page's dialogs, side panels and messages).
 //
 //   <MediaFrame label="Guest - Leo Smith" ratio="4 / 3" controls={<><Button shape="circle" icon={<AudioOutlined />} aria-label="Mute" /> ...</>}>
 //     <PersonAvatar name="Leo Smith" size={72} />
@@ -28,6 +31,8 @@ type MediaFrameProps = {
   controlsShow?: 'hover' | 'always';
   /** Adds the full screen button (top right). */
   fullscreen?: boolean;
+  /** Shown only in full screen, as small tiles at the bottom right: the people of the call (one MediaFrame each). */
+  inset?: ReactNode;
   /** `light` for a document or a slide (a paper plate); `dark` (default) for video. */
   tone?: 'dark' | 'light';
   /** The stage's name for screen readers. */
@@ -35,7 +40,7 @@ type MediaFrameProps = {
   className?: string;
 };
 
-export default function MediaFrame({ children, ratio = '16 / 9', label, badge, controls, controlsShow = 'hover', fullscreen, tone = 'dark', title, className }: MediaFrameProps) {
+export default function MediaFrame({ children, ratio = '16 / 9', label, badge, controls, controlsShow = 'hover', fullscreen, inset, tone = 'dark', title, className }: MediaFrameProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
   useEffect(() => {
@@ -55,15 +60,18 @@ export default function MediaFrame({ children, ratio = '16 / 9', label, badge, c
       role="group"
       aria-label={title ?? (typeof label === 'string' ? label : undefined)}
     >
-      <div className="media-frame-stage">{children}</div>
-      {badge ? <span className="media-frame-badge">{badge}</span> : null}
-      {label ? <span className="media-frame-label">{label}</span> : null}
-      {fullscreen ? (
-        <Tooltip title={full ? 'Exit full screen' : 'Full screen'}>
-          <Button className="media-frame-full" shape="circle" icon={full ? <FullscreenExitOutlined /> : <FullscreenOutlined />} aria-label={full ? 'Exit full screen' : 'Full screen'} onClick={toggleFull} />
-        </Tooltip>
-      ) : null}
-      {controls ? <div className="media-frame-controls">{controls}</div> : null}
+      <ConfigProvider getPopupContainer={full ? () => ref.current ?? document.body : undefined}>
+        <div className="media-frame-stage">{children}</div>
+        {badge ? <span className="media-frame-badge">{badge}</span> : null}
+        {label ? <span className="media-frame-label">{label}</span> : null}
+        {full && inset ? <div className="media-frame-inset">{inset}</div> : null}
+        {fullscreen ? (
+          <Tooltip title={full ? 'Exit full screen' : 'Full screen'}>
+            <Button className="media-frame-full" shape="circle" icon={full ? <FullscreenExitOutlined /> : <FullscreenOutlined />} aria-label={full ? 'Exit full screen' : 'Full screen'} onClick={toggleFull} />
+          </Tooltip>
+        ) : null}
+        {controls ? <div className="media-frame-controls">{controls}</div> : null}
+      </ConfigProvider>
     </div>
   );
 }

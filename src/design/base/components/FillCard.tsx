@@ -24,7 +24,8 @@ type FillCardProps = CardProps & {
 
 export default function FillCard({ fill = true, minHeight = 420, className, style, children, ...rest }: FillCardProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const on = fill && Grid.useBreakpoint().md === true;
+  const screens = Grid.useBreakpoint();
+  const on = fill && screens.md === true;
   const height = useFillHeight(ref, on, minHeight);
   const filled = on && height !== undefined;
   return (

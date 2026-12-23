@@ -1,8 +1,9 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 
 // A list of items that are not table rows (references/ux-layout.md UX37): notices, past events, files, checklist
-// lines, conversations. Every row is built the same: an icon chip at the top left (it stays on the first line when
-// the text wraps), the title with one muted line under it, then a status and the row's controls at the right.
+// lines, conversations. Every row is built the same: an icon chip at the left, the title with one muted line
+// under it, then a status and the row's controls at the right, all on one middle line. Where nothing stands at the
+// right, the chip stays on the first line when the text wraps. Cards in a grid keep their buttons level.
 // `variant="cards"` sets each row on its own plate with an edge, so the items never blend into each other or into
 // the surface: use it for items people act on (what needs attention, alerts, files, the oldest in a queue) and in a
 // side panel. `plain` separates the rows with a hairline: a passive list inside a card of its own (a history).
