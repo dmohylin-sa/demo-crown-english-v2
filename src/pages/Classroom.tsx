@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react';
 import { App as AntApp, Button, Card, Flex, Grid, Result, Tag, Tooltip, Typography } from 'antd';
 import {
   AudioMutedOutlined, AudioOutlined, BookOutlined, BorderOutlined, ClearOutlined, DesktopOutlined, EditOutlined,
@@ -23,12 +23,28 @@ import { PublicFrame } from '../ui';
 const W = 100;
 const H = 56.25;
 
+/** Full screen in a small window (a phone, upright or on its side): the people tiles on the stage (.media-frame-inset)
+ *  are 120 px wide there, too narrow for buttons. */
+const SMALL_WINDOW = '(max-width: 640px), (max-height: 560px)';
+function subscribeStage(onChange: () => void) {
+  document.addEventListener('fullscreenchange', onChange);
+  window.addEventListener('resize', onChange);
+  return () => {
+    document.removeEventListener('fullscreenchange', onChange);
+    window.removeEventListener('resize', onChange);
+  };
+}
+const readSmallTiles = () => !!document.fullscreenElement && window.matchMedia(SMALL_WINDOW).matches;
+
 export default function ClassroomPage() {
   const { s, set, cls, endClass } = useStore();
   const { brand } = useDesign();
   const { message, modal } = AntApp.useApp();
   const navigate = useNavigate();
   const phone = Grid.useBreakpoint().md === false;
+  const smallTiles = useSyncExternalStore(subscribeStage, readSmallTiles, () => false);
+  // The buttons on the people tiles need room; without it they are in the More menu.
+  const tileButtons = !phone && !smallTiles;
   const isTeacher = s.role === 'teacher';
   const c = s.classroom;
   const [pen, setPen] = useState(false);
@@ -147,7 +163,7 @@ export default function ClassroomPage() {
               { key: 'share', icon: <DesktopOutlined />, label: c.view === 'screen' ? 'Stop sharing your screen' : 'Share your screen', onClick: () => cls({ view: c.view === 'screen' ? 'slides' : 'screen' }) },
               { key: 'board', icon: <BorderOutlined />, label: c.view === 'whiteboard' ? 'Back to the slides' : 'Open the whiteboard', onClick: () => cls({ view: c.view === 'whiteboard' ? 'slides' : 'whiteboard' }) },
             ] : []),
-            ...(phone ? [
+            ...(!tileButtons ? [
               { key: 'mic', icon: c.teacherMic ? <AudioOutlined /> : <AudioMutedOutlined />, label: c.teacherMic ? 'Mute' : 'Unmute', onClick: () => cls({ teacherMic: !c.teacherMic }) },
               { key: 'cam', icon: <VideoCameraOutlined />, label: c.teacherCam ? 'Stop video' : 'Start video', onClick: () => cls({ teacherCam: !c.teacherCam }) },
               { key: 'smic', icon: c.studentMic ? <AudioOutlined /> : <AudioMutedOutlined />, label: c.studentMic ? `Turn off the microphone of ${kid}` : `Turn on the microphone of ${kid}`, onClick: () => cls({ studentMic: !c.studentMic, micLocked: c.studentMic }) },
@@ -174,6 +190,40 @@ export default function ClassroomPage() {
     </>
   );
 
+  /** The two people: beside the stage, or as small tiles on it in full screen, where the browser shows the stage and
+   *  nothing else. A small tile has room for the first name, and over its buttons for a smaller face. */
+  const people = (onStage = false) => {
+    const face = onStage && isTeacher && tileButtons ? 40 : 72;
+    return (
+      <>
+        <MediaFrame ratio="4 / 3" className={teacherSpeaks ? 'is-speaking' : undefined} controlsShow="always"
+          label={`${onStage ? firstName(teacher?.name ?? 'Teacher') : `Teacher - ${teacher?.name}`}${isTeacher ? ' (you)' : ''}`} badge={c.teacherMic ? undefined : 'Muted'}
+          controls={isTeacher && tileButtons ? (
+            <>
+              {round(c.teacherMic ? 'Mute' : 'Unmute', c.teacherMic ? <AudioOutlined /> : <AudioMutedOutlined />, () => cls({ teacherMic: !c.teacherMic }), { on: !c.teacherMic })}
+              {round(c.teacherCam ? 'Stop video' : 'Start video', c.teacherCam ? <VideoCameraOutlined /> : <VideoCameraAddOutlined />, () => cls({ teacherCam: !c.teacherCam }), { on: !c.teacherCam })}
+            </>
+          ) : undefined}>
+          {c.teacherCam ? <PersonAvatar name={teacher?.name ?? 'Teacher'} src={teacher?.photo} size={face} /> : <span className="cam-off"><VideoCameraOutlined /> Camera off</span>}
+        </MediaFrame>
+        <MediaFrame ratio="4 / 3" className={studentSpeaks ? 'is-speaking' : undefined} controlsShow="always"
+          label={`${onStage ? kid : `Student - ${kid}`}${isTeacher ? '' : ' (you)'}`} badge={c.micLocked && !smallTiles ? (phone || onStage ? 'Mic off by teacher' : 'Microphone off by the teacher') : c.studentMic ? undefined : 'Muted'}
+          controls={isTeacher && tileButtons ? (
+            <>
+              {round(c.studentMic ? `Turn off the microphone of ${kid}` : `Turn on the microphone of ${kid}`, c.studentMic ? <AudioOutlined /> : <AudioMutedOutlined />,
+                () => { cls({ studentMic: !c.studentMic, micLocked: c.studentMic }); message.success(`Microphone of ${kid} is ${c.studentMic ? 'off' : 'on'}`); }, { on: !c.studentMic })}
+              {round(c.studentCam ? `Turn off the camera of ${kid}` : `Turn on the camera of ${kid}`, c.studentCam ? <VideoCameraOutlined /> : <VideoCameraAddOutlined />,
+                () => { cls({ studentCam: !c.studentCam, camLocked: c.studentCam }); message.success(`Camera of ${kid} is ${c.studentCam ? 'off' : 'on'}`); }, { on: !c.studentCam })}
+              {round(c.penAllowed ? `Take the pen from ${kid}` : `Give ${kid} the pen`, <EditOutlined />,
+                () => { cls({ penAllowed: !c.penAllowed }); message.success(`${kid} ${c.penAllowed ? 'cannot draw now' : 'can now draw'}`); }, { on: c.penAllowed })}
+            </>
+          ) : undefined}>
+          {c.studentCam ? <PersonAvatar name={studentName} size={face} /> : <span className="cam-off"><VideoCameraOutlined /> Camera off</span>}
+        </MediaFrame>
+      </>
+    );
+  };
+
   const stageLabel = c.view === 'slides' ? `Slide ${c.slide + 1} of ${deck.slides.length}` : c.view === 'screen' ? `Screen of ${teacher?.name}` : 'Whiteboard';
 
   return (
@@ -195,7 +245,7 @@ export default function ClassroomPage() {
 
       <div className="room-body">
         <div className="room-stage media-fit">
-          <MediaFrame ratio="16 / 9" tone="light" fullscreen controlsShow="always" label={stageLabel} title="Lesson stage" controls={isTeacher ? teacherControls : studentControls}>
+          <MediaFrame ratio="16 / 9" tone="light" fullscreen controlsShow="always" label={stageLabel} title="Lesson stage" inset={people(true)} controls={isTeacher ? teacherControls : studentControls}>
             <div className={`board has-controls${canDraw ? ' pen-on' : ''}`}
               onPointerDown={canDraw ? (e) => { drawing.current = true; e.currentTarget.setPointerCapture(e.pointerId); draw(e, true); } : undefined}
               onPointerMove={canDraw ? (e) => { if (drawing.current) draw(e, false); } : undefined}
@@ -224,30 +274,7 @@ export default function ClassroomPage() {
         </div>
 
         <div className="room-side">
-          <MediaFrame ratio="4 / 3" className={teacherSpeaks ? 'is-speaking' : undefined} controlsShow="always"
-            label={`Teacher - ${teacher?.name}${isTeacher ? ' (you)' : ''}`} badge={c.teacherMic ? undefined : 'Muted'}
-            controls={isTeacher && !phone ? (
-              <>
-                {round(c.teacherMic ? 'Mute' : 'Unmute', c.teacherMic ? <AudioOutlined /> : <AudioMutedOutlined />, () => cls({ teacherMic: !c.teacherMic }), { on: !c.teacherMic })}
-                {round(c.teacherCam ? 'Stop video' : 'Start video', c.teacherCam ? <VideoCameraOutlined /> : <VideoCameraAddOutlined />, () => cls({ teacherCam: !c.teacherCam }), { on: !c.teacherCam })}
-              </>
-            ) : undefined}>
-            {c.teacherCam ? <PersonAvatar name={teacher?.name ?? 'Teacher'} src={teacher?.photo} size={72} /> : <span className="cam-off"><VideoCameraOutlined /> Camera off</span>}
-          </MediaFrame>
-          <MediaFrame ratio="4 / 3" className={studentSpeaks ? 'is-speaking' : undefined} controlsShow="always"
-            label={`Student - ${kid}${isTeacher ? '' : ' (you)'}`} badge={c.micLocked ? (phone ? 'Mic off by teacher' : 'Microphone off by the teacher') : c.studentMic ? undefined : 'Muted'}
-            controls={isTeacher && !phone ? (
-              <>
-                {round(c.studentMic ? `Turn off the microphone of ${kid}` : `Turn on the microphone of ${kid}`, c.studentMic ? <AudioOutlined /> : <AudioMutedOutlined />,
-                  () => { cls({ studentMic: !c.studentMic, micLocked: c.studentMic }); message.success(`Microphone of ${kid} is ${c.studentMic ? 'off' : 'on'}`); }, { on: !c.studentMic })}
-                {round(c.studentCam ? `Turn off the camera of ${kid}` : `Turn on the camera of ${kid}`, c.studentCam ? <VideoCameraOutlined /> : <VideoCameraAddOutlined />,
-                  () => { cls({ studentCam: !c.studentCam, camLocked: c.studentCam }); message.success(`Camera of ${kid} is ${c.studentCam ? 'off' : 'on'}`); }, { on: !c.studentCam })}
-                {round(c.penAllowed ? `Take the pen from ${kid}` : `Give ${kid} the pen`, <EditOutlined />,
-                  () => { cls({ penAllowed: !c.penAllowed }); message.success(`${kid} ${c.penAllowed ? 'cannot draw now' : 'can now draw'}`); }, { on: c.penAllowed })}
-              </>
-            ) : undefined}>
-            {c.studentCam ? <PersonAvatar name={studentName} size={72} /> : <span className="cam-off"><VideoCameraOutlined /> Camera off</span>}
-          </MediaFrame>
+          {people()}
         </div>
       </div>
 
