@@ -1,5 +1,8 @@
 /* Page-level CSS of the Crown English demo. Colours come from antd and design variables only.
-   The design layer (src/design) draws controls, tags, cards, lists, stages and field states: nothing here restyles them. */
+   The design layer (src/design) draws controls, tags, cards, lists, stages and field states. Where this app differs
+   from it on purpose, the rule is in one block at the end of this file, "Differences from the design layer", each with
+   its reason: delete a rule there when the design layer draws the same. Above that block, only the controls bar of a
+   stage is corrected. */
 
 /* Public pages (landing, sign-in, sign-up, profile gate): the brand left, the tools right, the page below */
 .public { min-height: 100vh; display: flex; flex-direction: column; }
@@ -29,7 +32,7 @@
 .board.pen-on { cursor: crosshair; touch-action: none; }
 /* The slide keeps clear of the controls bar that sits on the stage */
 .board.has-controls { padding-bottom: 64px; }
-.board svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.board > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .board polyline { fill: none; stroke: var(--ant-color-error); stroke-width: 0.4; stroke-linecap: round; stroke-linejoin: round; }
 .slide-title { font-size: clamp(24px, 7cqw, 72px); font-weight: 800; color: var(--ant-color-text-heading); line-height: 1.1; padding: 0 24px; }
 .slide-body { font-size: clamp(13px, 2.2cqw, 22px); color: var(--ant-color-text-secondary); margin-top: 12px; }
@@ -85,4 +88,67 @@ mark.flag { background: var(--ant-color-warning-bg); color: inherit; padding: 0 
 .phone-rows-total { display: block; margin-top: 12px; font-size: 13px; }
 
 /* A dark stage on the dark page has no edge of its own: the room draws a hairline round its people tiles */
-.room-side > .media-frame { box-shadow: inset 0 0 0 1px var(--ant-color-border-secondary); }
+.room-side > .media-frame, .media-frame-inset > .media-frame { box-shadow: inset 0 0 0 1px var(--ant-color-border-secondary); }
+
+/* The name of a date filter, before its field (useDateFilter in ui.tsx) */
+.date-filter { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: 8px; }
+.date-filter-name { font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--ant-color-text-secondary); }
+
+/* ============================== Differences from the design layer ==============================
+   Overrides of src/design, on purpose, each with its reason. They belong together, so that a rule is easy to delete
+   when the design layer takes it over. */
+
+/* Tabs: the track takes the grey of the fields and the table in the same card, because two near greys side by side look
+   like a mistake. The item that is on then stands out by its plate and its bold label: a white plate with a thin line in
+   light, where white on that grey is only 1.09:1, and a plate two steps lighter than the track in dark (1.6:1). */
+:root .ant-segmented, :root .ant-tabs .ant-tabs-nav-list { --ds-tab-track: var(--ds-f2-place); }
+:root[data-theme="dark"] .ant-segmented, :root[data-theme="dark"] .ant-tabs .ant-tabs-nav-list { --ds-tab-thumb: color-mix(in srgb, var(--ds-f2-place) 84%, var(--ant-color-text-heading)); }
+:root[data-design-style="flat-2"][data-theme="light"] .ant-segmented :is(.ant-segmented-item-selected, .ant-segmented-thumb),
+:root[data-design-style="flat-2"][data-theme="light"] .ant-tabs .ant-tabs-tab.ant-tabs-tab-active { box-shadow: inset 0 0 0 1px var(--ds-f2-line), var(--ds-f2-sh-xs); }
+
+/* Tags without a status colour only describe (a topic, a level), so they are paler than a status: the field grey with a
+   thin line. In a table the row has that same grey, so a tag there keeps the fill of the design layer. */
+:root .ant-tag.ant-tag-filled:not(.ant-tag-success, .ant-tag-processing, .ant-tag-error, .ant-tag-warning):not(.ant-table-wrapper *) {
+  background: var(--ds-f2-place); box-shadow: inset 0 0 0 1px var(--ds-f2-line);
+}
+
+/* The person's avatar in the header: initials on the brand tint. On plain grey they look like an empty place. */
+:root .user-menu-avatar.ant-avatar:not(.ant-avatar-image) {
+  background: var(--ds-chip-primary-bg); color: color-mix(in srgb, var(--ant-color-primary) 50%, var(--ant-color-text-heading));
+}
+
+/* Select filters in a bar read as one phrase ("All statuses", then "Paid"), so the name is not repeated inside the
+   control. It stays the control's label for a screen reader, and the field label in the panel and on a phone. */
+.filter-bar-item .ant-select-prefix { display: none; }
+
+/* A side panel closes at the right end of its head (main.tsx): room between a long title or its status and the X, less
+   of it on a phone, where the title needs the width */
+.ant-drawer .ant-drawer-close.ant-drawer-close-end { margin-inline-start: 16px; }
+@media (max-width: 640px) { .ant-drawer .ant-drawer-close.ant-drawer-close-end { margin-inline-start: 8px; } }
+
+/* A home whose numbers stand beside the dark block (HomeTop in ui.tsx): the block is as high as the numbers, and its
+   button stays under the text, because two thirds of the row leave no room for it at the right. */
+.home-lead .ant-card.spotlight { height: 100%; }
+:root .home-lead .ant-card.spotlight.is-plain > .ant-card-body { height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "action"; align-content: center; }
+.home-lead .spotlight.is-plain .spotlight-action { margin-top: 24px; }
+/* ... and on a phone the two numbers stand side by side, with room for their labels; on a narrower one they stack */
+@media (max-width: 640px) {
+  :root .home-lead .metric-card > .ant-card-body { padding-inline: 12px; }
+  :root .home-lead .metric-label { letter-spacing: 0; }
+}
+@media (max-width: 380px) { .home-lead .ant-row > .ant-col { flex: 0 0 100%; max-width: 100%; } }
+
+/* Two buttons in the footer of a card share its width, half each, so they start and end on the same lines in every card
+   of the row. Where half a card is too narrow for a label with a name, they stand under each other at full width, in all
+   cards of the row, as the design layer does on a phone. A longer label than that also moves to a line of its own. */
+@media (min-width: 641px) {
+  .entity-card-footer { container: card-footer / inline-size; }
+  .entity-card-actions:has(> .ant-btn + .ant-btn) { flex: 1 1 100%; }
+  .entity-card-actions:has(> .ant-btn + .ant-btn) > .ant-btn { flex: 1 1 calc(50% - 5px); min-width: max-content; padding-inline: 8px; }
+  @container card-footer (max-width: 290px) { .entity-card-actions:has(> .ant-btn + .ant-btn) > .ant-btn { flex-basis: 100%; } }
+}
+
+/* A list card held at the height of its rows (ListCard in ui.tsx): no empty scroll track beside a short list, and an
+   empty list is as tall as its message. */
+:root .list-card.is-whole .ant-table-body { overflow-y: auto !important; }
+:root .list-card .ant-table-body > table:has(.ant-table-placeholder) { height: auto; }

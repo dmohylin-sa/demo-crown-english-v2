@@ -288,6 +288,8 @@ export const seedLessons = (): Lesson[] => {
     { id: 'l7', teacherId: 't1', student: 'Jakub Kowalski', start: at(1, 17), deckId: 'd5', status: 'booked' },
     { id: 'l8', teacherId: 't1', student: 'Noor Al-Sayed', start: at(3, 15), deckId: 'd1', status: 'booked' },
     { id: 'l9', teacherId: 't1', student: 'Emil Lindqvist', start: at(3, 16.5), deckId: 'd7', status: 'booked' },
+    { id: 'l10', teacherId: 't1', student: 'Chiara Romano', start: at(9, 16), deckId: 'd9', status: 'booked' },
+    { id: 'l11', teacherId: 't1', student: 'Haruto Tanaka', start: at(16, 15), deckId: 'd3', status: 'booked' },
   ];
   const done: Lesson[] = ROSTER.concat(ROSTER.slice(0, 4)).map((r, i) => ({
     id: `p${i + 1}`,

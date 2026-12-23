@@ -28,7 +28,7 @@ import {
 } from '../data';
 import { uid, useMarkSeen, useStore } from '../store';
 import {
-  ALERT_STATUS, DOC_ICON, DeckPreview, DocsBar, EmptyList, Field, HomeTop, INCIDENT_STATUS, KEPT, Person, PhoneRows, RecordingPlayer,
+  ALERT_STATUS, DOC_ICON, DeckPreview, DocsBar, EmptyList, Field, HomeTop, INCIDENT_STATUS, KEPT, ListCard, Person, PhoneRows, RecordingPlayer,
   USER_STATUS, VETTING_STATUS, completenessOf,
   selectFilter, useDateFilter, useFrom, useOpen, usePhone, useQuery, type Waiting,
 } from '../ui';
@@ -162,7 +162,8 @@ export function AdminHome() {
           ? { label: 'Continue investigations', icon: <WarningOutlined />, onClick: () => open('/admin/incidents') }
           : { label: 'Open recordings', icon: <VideoCameraOutlined />, onClick: () => open('/admin/recordings') },
       }} />
-      <TableCard title={<IconTitle icon={<SolutionOutlined />}>Applications, the longest wait first</IconTitle>} extra={<Button type="link" onClick={() => open('/admin/vetting')}>All applications</Button>}>
+      {/* The table stands under other blocks of the home, so it takes its natural height and the page scrolls as one. */}
+      <TableCard fill={false} title={<IconTitle icon={<SolutionOutlined />}>Applications, the longest wait first</IconTitle>} extra={<Button type="link" onClick={() => open('/admin/vetting')}>All applications</Button>}>
         {(scroll) => (phone ? (
           <PhoneRows total={count(queue.length, 'application')} empty="No application waits for a review." items={queue.map((t) => applicationRow(t, () => open(`/admin/vetting/${t.id}`)))} />
         ) : (
@@ -191,7 +192,7 @@ export function Vetting() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Teacher vetting" sub="Review each application before the teacher appears to parents. Open a row to see the documents." />
-      <TableCard
+      <ListCard
         tabList={[
           { key: 'pending', label: `To review (${s.teachers.filter((t) => inTab(t, 'pending')).length})` },
           { key: 'done', label: `Decided (${s.teachers.filter((t) => inTab(t, 'done')).length})` },
@@ -224,7 +225,7 @@ export function Vetting() {
             columns={APPLICATION_COLUMNS}
           />
         ))}
-      </TableCard>
+      </ListCard>
     </Flex>
   );
 }
@@ -388,7 +389,7 @@ export function Incidents() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Incidents" sub="Reports that teachers send after a lesson. New reports are on top." />
-      <TableCard
+      <ListCard
         title={<IconTitle icon={<WarningOutlined />}>Reported lessons</IconTitle>}
         toolbar={
           <FilterBar
@@ -417,18 +418,19 @@ export function Incidents() {
             rowClassName={() => 'is-clickable'}
             onRow={(i) => rowLink(() => open(`/admin/incidents/${i.id}`))}
             locale={{ emptyText: <EmptyList what="reports" filtered={rows.length !== s.incidents.length} /> }}
+            // The widths add up to less than the card, so no status is cut on a wide screen, where the lesson has a column too.
             columns={[
-              { title: 'Report', dataIndex: 'id', width: 110, responsive: ['md'], render: (v: string) => <Typography.Text strong>{v}</Typography.Text> },
-              { title: 'Category', dataIndex: 'category', width: 220 },
+              { title: 'Report', dataIndex: 'id', width: 90, responsive: ['md'], render: (v: string) => <Typography.Text strong>{v}</Typography.Text> },
+              { title: 'Category', dataIndex: 'category', width: 190 },
               { title: 'Student', dataIndex: 'student', width: 210, responsive: ['md'], render: (v: string) => <Person name={v} /> },
-              { title: 'Teacher', dataIndex: 'teacher', width: 210, responsive: ['md'], render: (v: string) => <Person name={v} /> },
-              { title: 'Lesson', dataIndex: 'lesson', width: 100, responsive: ['xxl'] },
-              { title: 'Reported', dataIndex: 'at', width: 150, responsive: ['md'], sorter: (a, b) => a.at - b.at, render: (v: number) => fmtDate(v) },
-              { title: 'Status', dataIndex: 'status', width: 190, render: (v: string) => <StatusTag status={v} map={INCIDENT_STATUS} /> },
+              { title: 'Teacher', dataIndex: 'teacher', width: 195, responsive: ['md'], render: (v: string) => <Person name={v} /> },
+              { title: 'Lesson', dataIndex: 'lesson', width: 88, responsive: ['xxl'] },
+              { title: 'Reported', dataIndex: 'at', width: 127, responsive: ['md'], sorter: (a, b) => a.at - b.at, render: (v: number) => fmtDate(v) },
+              { title: 'Status', dataIndex: 'status', width: 185, render: (v: string) => <StatusTag status={v} map={INCIDENT_STATUS} /> },
             ]}
           />
         ))}
-      </TableCard>
+      </ListCard>
     </Flex>
   );
 }
@@ -545,7 +547,7 @@ export function ChatAudit() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Chat audit" sub="Read every chat between parents and teachers. The system checks each message for phone numbers, email addresses and payment links." />
-      <TableCard
+      <ListCard
         tabList={[
           { key: 'dashboard', label: 'Dashboard chat' },
           { key: 'classroom', label: 'Classroom chat' },
@@ -591,7 +593,7 @@ export function ChatAudit() {
             ]}
           />
         ))}
-      </TableCard>
+      </ListCard>
       <MessageDrawer msgId={msgId} onClose={() => setMsgId(null)} />
     </Flex>
   );
@@ -613,7 +615,7 @@ export function Recordings() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Recordings" sub="Every lesson is recorded. A recording is deleted after 30 days unless you lock it." />
-      <TableCard
+      <ListCard
         tabList={[
           { key: 'vault', label: `Recordings (${s.recordings.filter((r) => !r.deletedAt).length})` },
           { key: 'log', label: 'Deletion log' },
@@ -663,7 +665,7 @@ export function Recordings() {
             ]}
           />
         ))}
-      </TableCard>
+      </ListCard>
     </Flex>
   );
 }
@@ -751,7 +753,7 @@ export function Users() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Users" sub="All parents, students and teachers. Search by name, email or the name of a child." />
-      <TableCard
+      <ListCard
         tabList={USER_TABS}
         activeTabKey={tab}
         onTabChange={(k) => q.set({ tab: k === 'all' ? undefined : k })}
@@ -791,7 +793,7 @@ export function Users() {
             ]}
           />
         ))}
-      </TableCard>
+      </ListCard>
     </Flex>
   );
 }
@@ -930,7 +932,7 @@ export function Content() {
     <Flex vertical gap={24}>
       <PageHead title="Lesson content" sub="The PDF slides of each lesson, by level and unit. Students see slides only in the live class."
         action={<Button type="primary" icon={<UploadOutlined />} onClick={() => openDlg()}>Upload PDF</Button>} />
-      <TableCard
+      <ListCard
         tabList={[{ key: 'all', label: 'All' }, ...LEVELS.map((l) => ({ key: l, label: LEVEL_LABEL[l] }))]}
         activeTabKey={tab}
         onTabChange={(k) => q.set({ tab: k === 'all' ? undefined : k })}
@@ -971,7 +973,7 @@ export function Content() {
             ]}
           />
         ))}
-      </TableCard>
+      </ListCard>
       <DeckPreview deck={preview} onClose={() => setPreview(null)} />
       <Modal
         title={dlg?.edit ? `Edit "${dlg.edit.title}"` : 'Upload a lesson PDF'}
@@ -1043,7 +1045,7 @@ export function Commission() {
         <Col xs={24} sm={12} lg={8}><MetricCard label="Teacher share" value={`${100 - s.commission}%`} sub="Paid out weekly" icon={<TeamOutlined />} /></Col>
         <Col xs={24} sm={12} lg={8}><MetricCard label="Last change" value={fmtDate(s.commissionLog[s.commissionLog.length - 1].at)} sub={`By ${s.commissionLog[s.commissionLog.length - 1].by}`} icon={<HistoryOutlined />} /></Col>
       </Row>
-      <TableCard
+      <ListCard
         title={<IconTitle icon={<HistoryOutlined />}>Change history</IconTitle>}
         note="Each payment is split at the moment of payment. The teacher's share is held until the lesson is Completed or No-show."
         toolbar={
@@ -1071,7 +1073,7 @@ export function Commission() {
             ]}
           />
         ))}
-      </TableCard>
+      </ListCard>
       <Modal title="Change the commission" open={open} onCancel={() => setOpen(false)} okText={value === null || value === s.commission ? 'Save commission' : `Set to ${value}%`} okButtonProps={{ disabled: value === null || value === s.commission }} onOk={save}>
         <Field label="New commission" required hint="From 0 to 50 percent. It applies to new bookings only.">
           <InputNumber style={{ width: '100%' }} min={0} max={50} precision={0} placeholder="e.g. 20" value={value} onChange={setValue} suffix="%" />

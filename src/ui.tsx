@@ -1,18 +1,20 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Button, Col, Flex, Form, Grid, Modal, Row, Tooltip, Typography } from 'antd';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Button, Col, DatePicker, Flex, Form, Grid, Modal, Row, Tooltip, Typography } from 'antd';
 import { IdcardOutlined, LeftOutlined, RightOutlined, SafetyCertificateOutlined, TrophyOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useDesign } from './design/base/components/DesignProvider';
 import FieldLabel from './design/base/components/FieldLabel';
+import { FILTER_WIDTH, type FilterDef } from './design/base/components/FilterBar';
 import ItemList, { type ListItem } from './design/base/components/ItemList';
 import MediaFrame, { MediaPlayer } from './design/base/components/MediaFrame';
+import MetricCard from './design/base/components/MetricCard';
 import PersonAvatar from './design/base/components/PersonAvatar';
 import SlotGrid, { PeriodNav } from './design/base/components/SlotGrid';
 import Spotlight from './design/base/components/Spotlight';
 import { StageBar } from './design/base/components/StageRail';
+import TableCard from './design/base/components/TableCard';
 import ThemeToggle from './design/base/components/ThemeToggle';
-import type { FilterDef } from './design/base/components/FilterBar';
 import type { StatusMap } from './design/base/components/StatusTag';
 import { DOC_KINDS, LESSON_MINUTES, LEVEL_LABEL, TZ, firstName, fmtDate, missingDocs, weeksOf, type Deck, type Recording, type Teacher, type TeacherDoc } from './data';
 import { DemoButton } from './demo';
@@ -65,28 +67,109 @@ const RANGE_PRESETS = [
   { label: 'Next 7 days', value: (): [Dayjs, Dayjs] => [dayjs(), dayjs().add(6, 'day')] },
 ];
 
-/** The date range filter of a list (always the last filter, UX10), kept in the address as `from` and `to`. */
+/** The date range filter of a list (always the last filter, UX10), kept in the address as `from` and `to`.
+ *  A range has two placeholders of its own, so in the bar its name stands before the field, not inside it. */
 export function useDateFilter(q: ReturnType<typeof useQuery>, label: string, hint: string) {
   const from = q.get('from');
   const to = q.get('to');
   const value: Range = from || to ? [from ? dayjs(from) : null, to ? dayjs(to) : null] : null;
   const filter: FilterDef = {
-    kind: 'dates', key: 'dates', label, hint, value, presets: RANGE_PRESETS,
-    onChange: (v) => q.set({ from: v?.[0]?.format(DAY_FORMAT), to: v?.[1]?.format(DAY_FORMAT) }),
+    kind: 'custom', key: 'dates', label, hint, active: !!value,
+    // The field, the name (at most 9 px a letter) and the space on its two sides, so the bar counts its room right.
+    width: FILTER_WIDTH.dates + 16 + label.length * 9,
+    render: ({ inDrawer }) => {
+      const picker = (
+        <DatePicker.RangePicker aria-label={label} allowEmpty={[true, true]} placeholder={['Start', 'End']} format={DAY_FORMAT} presets={RANGE_PRESETS} value={value}
+          onChange={(v) => q.set({ from: v?.[0]?.format(DAY_FORMAT), to: v?.[1]?.format(DAY_FORMAT) })} style={{ width: inDrawer ? '100%' : FILTER_WIDTH.dates }} />
+      );
+      // In the panel and on a phone the field label above it carries the name.
+      return inDrawer ? picker : <span className="date-filter"><span className="date-filter-name">{label}</span>{picker}</span>;
+    },
   };
   const test = (ms: number) => (!from || ms >= dayjs(from).startOf('day').valueOf()) && (!to || ms <= dayjs(to).endOf('day').valueOf());
   return { filter, test };
 }
 
-/** A select filter kept in the address under `key`. */
+/** What an empty select filter reads: the name and "all" in one phrase. */
+const ALL_LABEL: Record<string, string> = {
+  status: 'All statuses', level: 'All levels', category: 'All categories', sender: 'All senders', flag: 'All flags',
+  teacher: 'All teachers', storage: 'Any storage', unit: 'All units', by: 'All admins', role: 'All roles',
+};
+
+/** A select filter kept in the address under `key`. A new key gets its phrase in ALL_LABEL. */
 export const selectFilter = (q: ReturnType<typeof useQuery>, key: string, label: string, hint: string, options: string[] | { value: string; label: string }[]): FilterDef => ({
-  kind: 'select', key, label, hint, value: q.get(key), onChange: (v) => q.set({ [key]: v }),
+  kind: 'select', key, label, hint, allLabel: ALL_LABEL[key], value: q.get(key), onChange: (v) => q.set({ [key]: v }),
   options: options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o)),
 });
 
 export const EmptyList = ({ what, filtered }: { what: string; filtered: boolean }) => (
   <Typography.Text type="secondary">{filtered ? `No ${what} match the search and the filters. Clear them to see all.` : `No ${what} yet.`}</Typography.Text>
 );
+
+// ---- The card of a list page: as tall as its rows, and never taller than the window ----
+
+/** The space between the card and the bottom of the window. */
+const PAGE_END = 24;
+/** A list that runs over the window by one row at most is shown whole: an inner scroll for one row is not worth it. */
+const ONE_ROW = 56;
+/** An overrun up to this comes out of the space under the card, so the page does not scroll for a few pixels. */
+const TUCK = PAGE_END;
+
+/**
+ * TableCard for a list page, with the same props. A short list ends after its last row, with the note and the count
+ * right under it; a list that does not fit fills the window and scrolls inside, as in TableCard. The card stays in its
+ * fill mode either way and only its height is held at the height of the rows, so the table is never rebuilt while the
+ * person types in the search. On a phone, and with fill={false} (a table under other blocks of a home), it is TableCard.
+ */
+export function ListCard({ className, style, minHeight = 360, ...rest }: ComponentProps<typeof TableCard>) {
+  const box = useRef<HTMLDivElement>(null);
+  const measure = useRef<() => void>(undefined);
+  const on = !usePhone() && rest.fill !== false;
+  const [fit, setFit] = useState<{ height: number; tuck: number } | null>(null);
+  useLayoutEffect(() => {
+    const card = box.current?.firstElementChild;
+    if (!on || !card) return;
+    const observer = new ResizeObserver(() => measure.current?.());
+    let watched: Element | null = null;
+    measure.current = () => {
+      const body = card.querySelector<HTMLElement>('.ant-table-body');
+      const table = body?.querySelector(':scope > table');
+      // The rows area changes when the head above it does (a filter bar that wraps, a late font), the table when its rows do
+      // (the next page of the list). antd builds both anew when the table starts to scroll, so the new ones are watched.
+      if (body && table && table !== watched) {
+        watched = table;
+        observer.observe(body);
+        observer.observe(table);
+      }
+      const at = card.getBoundingClientRect();
+      // The card, plus what its rows area hides (or minus what it leaves empty); a horizontal scrollbar counts as card.
+      const area = body ? body.getBoundingClientRect().height - (body.offsetHeight - body.clientHeight) : 0;
+      const height = Math.ceil(at.height + (table ? table.getBoundingClientRect().height - area : 0));
+      const over = height - Math.floor(window.innerHeight - at.top - window.scrollY - PAGE_END);
+      const fits = over <= ONE_ROW || height <= minHeight + ONE_ROW;
+      const tuck = over > 0 && over <= TUCK ? over : 0;
+      setFit((f) => (!fits ? null : f?.height === height && f.tuck === tuck ? f : { height, tuck }));
+    };
+    const onResize = () => measure.current?.();
+    observer.observe(card);
+    observer.observe(card.closest('.content-wrap') ?? document.body);
+    window.addEventListener('resize', onResize);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', onResize);
+      measure.current = undefined;
+    };
+  }, [on, minHeight]);
+  // Also after every render, before the browser paints: other rows, another tab or an alert above the card.
+  useLayoutEffect(() => measure.current?.());
+  const held = on ? fit : null;
+  return (
+    <div ref={box} style={{ display: 'contents' }}>
+      <TableCard {...rest} minHeight={minHeight} className={['list-card', held ? 'is-whole' : '', className].filter(Boolean).join(' ')}
+        style={held ? { ...style, minHeight: held.height, maxHeight: held.height, marginBottom: -held.tuck } : style} />
+    </div>
+  );
+}
 
 // ---- A list on a phone (UX17): stacked rows in place of the table, the whole row tappable ----
 
@@ -117,17 +200,34 @@ type HomeAnchor = {
 /** Work that waits for the person. The first one of the list is the spotlight; the others are cards, with `title` and `meta`. */
 export type Waiting = HomeAnchor & Pick<ListItem, 'icon' | 'tone' | 'meta'> & { key: string; title?: ReactNode };
 
-/** `idle` is what the spotlight says when nothing waits; `facts` are 2-3 numbers that no tile or card under it repeats. */
+/** `idle` is what the spotlight says when nothing waits; `facts` are 2-3 numbers that no tile or card under it repeats.
+ *  The spotlight carries one message and its button, so the numbers are cards of their own: two stand beside it, three
+ *  under it. */
 export function HomeTop({ page, waiting, idle, facts }: {
   page: string; waiting: Waiting[]; idle: HomeAnchor; facts?: { label: string; value: ReactNode; note?: string }[];
 }) {
+  const { gap } = useDesign();
   const [lead, ...rest] = waiting;
   const { story, headline, detail, button, picture } = lead ?? idle;
+  const beside = facts?.length === 2;
+  const visual: { picture: NonNullable<HomeAnchor['picture']> } | { picture?: never } = picture && !facts ? { picture } : {};
+  const spotlight = (
+    <Spotlight story={story} eyebrow={page} title={headline} text={detail}
+      action={button ? <Button type="primary" size="large" icon={button.icon} disabled={button.disabled} onClick={button.onClick}>{button.label}</Button> : undefined}
+      {...visual} />
+  );
   return (
     <>
-      <Spotlight story={story} eyebrow={page} title={headline} text={detail}
-        action={button ? <Button type="primary" size="large" icon={button.icon} disabled={button.disabled} onClick={button.onClick}>{button.label}</Button> : undefined}
-        {...(facts ? { facts } : picture ? { picture } : {})} />
+      {facts ? (
+        <Row gutter={[gap, gap]} className={beside ? 'home-lead' : undefined}>
+          <Col xs={24} lg={beside ? 16 : 24}>{spotlight}</Col>
+          <Col xs={24} lg={beside ? 8 : 24}>
+            <Row gutter={[gap, gap]} style={{ height: '100%' }}>
+              {facts.map((f) => <Col key={f.label} {...(beside ? { xs: 12, lg: 24 } : { xs: 24, sm: 8 })}><MetricCard label={f.label} value={f.value} sub={f.note} /></Col>)}
+            </Row>
+          </Col>
+        </Row>
+      ) : spotlight}
       <Attention items={rest.map((w) => ({
         key: w.key, icon: w.icon, tone: w.tone, title: w.title ?? w.headline, meta: w.meta ?? w.detail,
         action: w.button ? <Button onClick={w.button.onClick}>{w.button.label}</Button> : undefined,

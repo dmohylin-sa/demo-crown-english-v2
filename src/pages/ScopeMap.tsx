@@ -2,10 +2,9 @@ import { Button, Flex, Table, Tag, Typography } from 'antd';
 import { useNavigate } from 'react-router';
 import FilterBar from '../design/base/components/FilterBar';
 import PageHead from '../design/base/components/PageHead';
-import TableCard from '../design/base/components/TableCard';
 import { ROLE_LABEL, type Role } from '../data';
 import { useStore } from '../store';
-import { EmptyList, PhoneRows, selectFilter, usePhone, useQuery } from '../ui';
+import { EmptyList, ListCard, PhoneRows, selectFilter, usePhone, useQuery } from '../ui';
 
 type Row = { n: number; item: string; shows: string; role?: Role; to?: string };
 
@@ -57,7 +56,7 @@ export default function ScopeMap() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Phase 1 scope map" sub="The scope items of the Phase 1 estimate, and where this demo shows each one. All data in the demo is sample data." />
-      <TableCard
+      <ListCard
         tabList={[{ key: 'now', label: `In Phase 1 (${ROWS.length})` }, { key: 'later', label: `Later phases (${LATER.length})` }]}
         activeTabKey={tab}
         onTabChange={(k) => q.set({ tab: k === 'now' ? undefined : k, role: undefined })}
@@ -94,7 +93,7 @@ export default function ScopeMap() {
             ]}
           />
         ))}
-      </TableCard>
+      </ListCard>
     </Flex>
   );
 }
