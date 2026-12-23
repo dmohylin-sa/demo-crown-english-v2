@@ -199,3 +199,20 @@ export function deepen(color: string, label = '#FFFFFF', min = 4.5): string {
   }
   return '#000000';
 }
+
+/**
+ * A brand colour made vivid for a dark ground (the wash and the chart marks of a Spotlight, UX47): the same hue at a
+ * higher OKLCH lightness until it reads `min` on `surface`. Mixing in white would do that too, but it greys the colour:
+ * an orange turns tan. A dull colour (a navy) gains chroma on the way, so it still reads as blue beside a neutral
+ * grey. A true grey has no hue to raise and becomes a near-white.
+ */
+export function vividOn(color: string, surface: string, min: number): string {
+  const { L, C, h } = toOklch(color);
+  if (C < 0.02) return '#E8EAEE';
+  const chroma = Math.max(C, Math.min(C * 2.6, 0.15));
+  for (let l = Math.max(L, 0.5); l < 0.97; l += 0.01) {
+    const next = fromOklch(l, chroma, h);
+    if (contrast(next, surface) >= min) return next;
+  }
+  return '#FFFFFF';
+}

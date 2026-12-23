@@ -27,4 +27,6 @@ export const design: DesignConfig = {
   defaultMode: 'system',
   // 'pinned' when the nav has more than 7 items, group headings or submenus (references/ux-layout.md UX8).
   nav: 'pinned',
+  // 'dark': a dark sidebar on the light page (UX47); Default, Flat and Flat 2.0 only.
+  sidebar: 'light',
 };

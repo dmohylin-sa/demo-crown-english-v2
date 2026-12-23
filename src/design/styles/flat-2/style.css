@@ -158,6 +158,20 @@
 }
 :root[data-design-style="flat-2"] .hero .ant-btn:focus-visible { outline-color: var(--ds-f2-on-primary); }
 
+/* Spotlight (UX47): the loud moment of a home. A 135deg wash of the accent over the dark ground, the lit edge and the
+   neutral md shadow. It is the third gradient kind of the viewport, after the active nav item and the primary, so it
+   takes no glow (S3) and the primary on it keeps its gradient. The tones are the theme's (spotTones). */
+:root[data-design-style="flat-2"] { --ds-f2-spot-sh: var(--ds-f2-sh-md); } /* read on :root: the page's shadow, not the dark block's */
+:root[data-design-style="flat-2"] .ant-card.spotlight.is-dark {
+  --ds-spot-radius: var(--ds-radius-card);
+  --ds-spot-bg: linear-gradient(135deg in oklab, var(--ds-spot-wash) 0%, var(--ds-spot-ground) 52%);
+  --ds-spot-shadow: var(--ds-f2-hl), var(--ds-f2-spot-sh);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root[data-design-style="flat-2"][data-theme="dark"] .ant-card.spotlight.is-dark {
+  --ds-spot-bg: linear-gradient(135deg in oklab, var(--ds-spot-wash) 0%, color-mix(in oklab, var(--ds-spot-wash) 42%, var(--ds-spot-ground)) 64%);
+}
+
 /* ============================== Cards ============================== */
 
 :root[data-design-style="flat-2"] .ant-card {

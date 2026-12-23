@@ -10,6 +10,9 @@
      header  .header-tools .header-icon .header-status-dot .user-menu-avatar .user-menu-head (UX27)
              .header-tasks .header-task (the role's main task, UX27) .user-menu-list .user-menu-id
      blocks  .hero .eyebrow .section-title .section-desc .icon-chip .avatar-initials
+     home    .spotlight (.is-dark .is-plain .has-aside .has-facts .has-picture) .spotlight-title .spotlight-aside
+             (UX47: the one anchor of a home); .ds-dark (a dark block on a light page: the dark --ds-* variables,
+             written by DesignProvider); .signin .signin-card .signin-picture .brand-art (the sign-in screen)
      data    .metric-card .metric-label .metric-value .metric-sub .metric-chip .rail* .bar-list-bar
              .status-count (.is-tinted .is-zero .is-active) .status-count-tint .status-count-label
              .status-count-icon .status-count-value .status-count-sub (UX23: tinted blocks)
@@ -294,6 +297,95 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
 .hero h1 { color: #fff; margin: 12px 0 8px; font-size: 34px; font-weight: 700; line-height: 1.15; }
 .hero .sub { color: rgba(255, 255, 255, 0.72); font-size: 15px; max-width: 660px; }
 .hero .eyebrow { color: color-mix(in srgb, var(--ant-color-primary) 55%, #fff); }
+
+/* ---- Spotlight (UX47): the one anchor of a home screen ----
+   .is-dark: a dark block. On a light page it carries .ds-dark, so every variable in it is the dark design's. On a dark
+   page the wash of the brand colour runs through the whole block instead: a white block there would glare. The tones
+   (--ds-spot-ground, -wash, -mark, -neutral) come from the theme (spotTones), which checks the text and the chart marks
+   against them: never mix the brand colour into this block in CSS. A style without dark blocks (darkBlocks: false)
+   draws .spotlight with the recipe of its .hero. Every style may set --ds-spot-bg, -shadow, -radius and -fade. */
+.ant-card.spotlight { position: relative; isolation: isolate; }
+:root .ant-card.spotlight.is-dark {
+  --ds-chart-lead: var(--ds-spot-mark); --ds-chart-neutral: var(--ds-spot-neutral);
+  border: 0; border-radius: var(--ds-spot-radius, 20px);
+  background: var(--ds-spot-bg,
+    radial-gradient(760px 440px at 0% 110%, var(--ds-spot-wash), transparent 72%),
+    linear-gradient(120deg, #1A1C22 0%, var(--ds-spot-ground) 60%));
+  box-shadow: var(--ds-spot-shadow, 0 14px 36px rgba(10, 16, 28, 0.24));
+}
+:root[data-theme="dark"] .ant-card.spotlight.is-dark {
+  --ds-spot-bg: linear-gradient(120deg, var(--ds-spot-wash) 0%, color-mix(in srgb, var(--ds-spot-wash) 45%, var(--ds-spot-ground)) 100%);
+  --ds-spot-shadow: none;
+}
+/* The text and the button are one column; the visual stands beside them and is centred on both. */
+:root .ant-card.spotlight > .ant-card-body {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: 1fr auto auto 1fr;
+  grid-template-areas: ". aside" "main aside" "action aside" ". aside"; column-gap: 32px; padding: 28px 32px;
+}
+:root .ant-card.spotlight.is-plain > .ant-card-body { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto; grid-template-areas: "main action"; align-items: center; }
+.spotlight-main { grid-area: main; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.spotlight.is-dark .eyebrow { color: var(--ant-color-text-secondary); }
+.spotlight-title { margin: 8px 0 0; font-size: 32px; line-height: 40px; font-weight: 700; color: var(--ant-color-text-heading); text-wrap: balance; overflow-wrap: anywhere; }
+.spotlight.is-dark .spotlight-title { color: #fff; }
+.spotlight-text { margin: 8px 0 0; max-width: 46ch; text-wrap: pretty; font-size: 16px; line-height: 24px; color: var(--ant-color-text-secondary); }
+.spotlight-action { grid-area: action; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.spotlight.is-plain .spotlight-action { margin-top: 0; }
+/* A brand colour that would vanish on the block (a navy): the one button is white with a dark label. It has to win over
+   every style's own primary, whatever that one is made of (a gradient, a shadow, an outline). */
+.spotlight.is-inverse-action .spotlight-action .ant-btn.ant-btn-color-primary.ant-btn-variant-solid { background: #fff !important; color: #14161B !important; }
+.spotlight.is-inverse-action .spotlight-action .ant-btn.ant-btn-color-primary.ant-btn-variant-solid:hover { background: #E4E7EC !important; }
+.spotlight-aside { grid-area: aside; align-self: center; min-width: 0; }
+.spotlight-aside-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.spotlight-aside-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--ant-color-text-heading); }
+.spotlight-aside-note { font-size: 13px; color: var(--ant-color-text-secondary); }
+.spotlight-facts .metric-value { display: block; margin-top: 4px; }
+.spotlight-facts .fact + .fact { padding-inline-start: 24px; border-inline-start: 1px solid var(--ds-divider, var(--ant-color-split)); }
+/* The picture fills the right side edge to edge and fades into the block, so the text never lies on it. A style without
+   gradients sets --ds-spot-fade: none and the picture ends on a clean edge. */
+:root .ant-card.spotlight.has-picture > .ant-card-body { min-height: 300px; }
+.spotlight-picture {
+  position: absolute; inset-block: 0; inset-inline-end: 0; z-index: -1; width: 56%; height: 100%; object-fit: cover;
+  border-start-end-radius: inherit; border-end-end-radius: inherit;
+  -webkit-mask-image: var(--ds-spot-fade, linear-gradient(to right, transparent, #000 34%)); mask-image: var(--ds-spot-fade, linear-gradient(to right, transparent, #000 34%));
+}
+@media (max-width: 991px) {
+  :root .ant-card.spotlight:not(.has-picture, .is-plain) > .ant-card-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "main" "action" "aside"; }
+  .spotlight:not(.has-picture, .is-plain) .spotlight-aside { margin-top: 24px; }
+}
+@media (max-width: 640px) {
+  :root .ant-card.spotlight.spotlight > .ant-card-body { padding: 24px 20px; }
+  :root .ant-card.spotlight.spotlight:is(.has-picture, .is-plain) > .ant-card-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "main" "action"; min-height: 0; }
+  :root .ant-card.spotlight.spotlight.has-picture > .ant-card-body { padding-top: 192px; }
+  .spotlight-title { font-size: 24px; line-height: 32px; }
+  .spotlight.is-plain .spotlight-action { margin-top: 24px; }
+  .spotlight-action > .ant-btn { flex: 1 1 100%; }
+  .spotlight-picture { inset-block: 0 auto; width: 100%; height: 176px; border-radius: 0; border-start-start-radius: inherit; border-start-end-radius: inherit; -webkit-mask-image: none; mask-image: none; }
+  .spotlight-facts .fact + .fact { padding-inline-start: 12px; }
+}
+
+/* ---- Sign-in (SignInLayout, UX47): one card, the form left, the picture right; the card is the style's own ---- */
+.signin { min-height: 100dvh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
+.signin-card { width: min(1080px, 100%); }
+:root .ant-card.signin-card > .ant-card-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: min(640px, calc(100dvh - 48px)); padding: 12px; }
+.signin-main { display: flex; flex-direction: column; min-width: 0; padding: 20px 28px 28px; }
+.signin-main > .brand { align-self: flex-start; max-width: 100%; }
+.signin-form { width: 100%; max-width: 380px; margin: auto; padding-block: 24px; }
+.signin-fields { margin-top: 24px; }
+.signin-note { margin-top: 16px; }
+.signin-picture { position: relative; overflow: hidden; border-radius: max(0px, calc(var(--ds-radius-card, 16px) - 8px)); background: var(--ds-spot-ground, var(--ds-primary)); }
+.signin-picture > :is(img, svg) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The drawn picture: on the dark ground in the brand's checked tones, or on the brand colour itself where a style has
+   no dark blocks (the tones then step away from it to white and black). */
+.brand-art .is-a { fill: var(--ds-spot-mark, color-mix(in srgb, var(--ds-primary) 62%, #fff)); }
+.brand-art .is-b { fill: var(--ds-spot-wash, color-mix(in srgb, var(--ds-primary) 74%, #000)); }
+.brand-art .is-c { fill: #fff; }
+.brand-art .is-d { fill: var(--ds-spot-neutral, color-mix(in srgb, var(--ds-primary) 32%, #fff)); }
+@media (max-width: 767px) {
+  .signin { padding: 16px; align-items: start; }
+  :root .ant-card.signin-card > .ant-card-body { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .signin-main { padding: 12px 12px 16px; }
+  .signin-picture { display: none; }
+}
 
 /* ---- Metric tiles (MetricCard) ---- */
 .metric-card > .ant-card-body { padding: 18px; }

@@ -1,5 +1,5 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { App as AntdApp, ConfigProvider } from 'antd';
+import { App as AntdApp, ConfigProvider, type ThemeConfig } from 'antd';
 import { buildDesign } from '../theme';
 import { faviconHref } from '../brand';
 import type { DesignConfig, NavMode, ResolvedBrand, ThemeMode } from '../types';
@@ -11,6 +11,8 @@ import ExpandToggle from './ExpandToggle';
 // variables that base/styles.css and the active style's style.css read. It also sets the favicon
 // to the brand logo, or to the brand mark when there is no logo. On a phone or a touch screen it switches the
 // controls to the touch scale (40 px tap targets, references/ux-layout.md UX17, UX22).
+// It also prepares the dark island: the same design built for dark mode, for the one block that is dark on a light page
+// (references/ux-layout.md UX47). DarkIsland.tsx uses it; its --ds-* variables sit on the class ds-dark.
 // App-wide antd defaults live here too, so no page repeats them: dialogs open in the middle of the screen (UX34) and
 // a table row's details open from a chevron, not a plus (UX24).
 
@@ -29,7 +31,20 @@ type DesignValue = {
   gap: number;
   /** Sidebar placement from design.config.ts: 'pinned' to the screen edge, or 'floating' where the style floats it. */
   nav: NavMode;
+  /**
+   * The dark theme for one block on a light page (DarkIsland, UX47): the antd theme and the class that carries the
+   * dark --ds-* variables. null when nothing has to change: the app is dark already, or the style has no dark blocks.
+   */
+  island: Island | null;
+  /** The sidebar is a dark block on the light page: put the Sider in <DarkIsland when={darkSider}> with the class ds-dark. */
+  darkSider: boolean;
+  /** The style draws the Spotlight of a home as a dark block (UX47); false: in its own material. */
+  darkBlocks: boolean;
+  /** The Spotlight's primary button is white, because the brand colour would vanish on the dark block. */
+  spotInverse: boolean;
 };
+
+export type Island = { theme: ThemeConfig; className: 'ds-dark' };
 
 const DesignContext = createContext<DesignValue | null>(null);
 
@@ -72,6 +87,12 @@ export function DesignProvider({ config, children }: { config: DesignConfig; chi
   const touch = useSyncExternalStore(subscribeTouch, readTouch, () => false);
   const built = useMemo(() => buildDesign(config, mode, { touch }), [config, mode, touch]);
   const nav: NavMode = config.nav === 'pinned' ? 'pinned' : 'floating';
+  // The island is a whole second build, not a few overridden colours, so every pair the theme checks (labels on fills,
+  // tags, field inks, chart tones) holds inside it too.
+  const dark = useMemo(
+    () => (mode === 'light' && config.style?.darkBlocks !== false ? buildDesign(config, 'dark', { touch }) : null),
+    [config, mode, touch],
+  );
 
   const setMode = useCallback(
     (next: ThemeMode) => {
@@ -104,8 +125,9 @@ export function DesignProvider({ config, children }: { config: DesignConfig; chi
       tag.id = VARS_ID;
       document.head.appendChild(tag);
     }
-    tag.textContent = `:root{${Object.entries(built.cssVars).map(([k, v]) => `${k}:${v};`).join('')}}`;
-  }, [mode, built, nav]);
+    const rule = (selector: string, vars: Record<string, string>) => `${selector}{${Object.entries(vars).map(([k, v]) => `${k}:${v};`).join('')}}`;
+    tag.textContent = rule(':root', built.cssVars) + (dark ? rule('.ds-dark', { 'color-scheme': 'dark', ...dark.cssVars }) : '');
+  }, [mode, built, dark, nav]);
 
   const icon = faviconHref(built.brand);
   useEffect(() => {
@@ -135,8 +157,13 @@ export function DesignProvider({ config, children }: { config: DesignConfig; chi
       brand: built.brand,
       gap: built.gap,
       nav,
+      // inherit: false, or the light tokens of the app's theme would leak into the dark one
+      island: dark ? { theme: { ...dark.theme, inherit: false }, className: 'ds-dark' } : null,
+      darkSider: config.sidebar === 'dark' && !!dark,
+      darkBlocks: config.style?.darkBlocks !== false,
+      spotInverse: (dark ?? built).spotInverse,
     }),
-    [mode, setMode, toggleMode, built, nav],
+    [mode, setMode, toggleMode, built, dark, nav, config.style, config.sidebar],
   );
 
   return (

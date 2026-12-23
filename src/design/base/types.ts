@@ -135,6 +135,13 @@ export type StyleModule = {
   brandNotes?: (ctx: StyleContext) => string[];
   /** Extra CSS variables (--ds-*) set on <html> for style.css. */
   cssVars?: (ctx: StyleContext) => Record<string, string>;
+  /**
+   * Whether one block may be dark on a light page: the Spotlight of a home screen and the dark sidebar
+   * (references/ux-layout.md UX47). Default true. A style whose material has no dark band (one base material, glass),
+   * or whose colour blocks already do that job, sets false: the Spotlight keeps its layout in the style's own
+   * material, and `sidebar: 'dark'` is ignored.
+   */
+  darkBlocks?: boolean;
 };
 
 export type DesignConfig = {
@@ -145,6 +152,9 @@ export type DesignConfig = {
   brand?: ClientBrand;
   /** Mode until the person chooses one: 'system' (default: follow the device theme, live), 'light' or 'dark'. */
   defaultMode?: ThemeMode | 'system';
+  /** 'dark': the sidebar is dark on the light page too, in the style's own dark tones. Off by default: it shows on every
+   *  screen (UX47). A style without dark blocks ignores it and says so in the brand notes. */
+  sidebar?: 'light' | 'dark';
   /** Sidebar (<html data-nav>): 'floating' (default, the style decides) or 'pinned' to the screen edge, for a dense nav (UX8). */
   nav?: NavMode;
 };

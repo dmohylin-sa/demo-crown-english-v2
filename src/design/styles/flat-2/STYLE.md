@@ -43,6 +43,7 @@ glows and shadows. The effects change the look, never the interaction model. Whe
 - Group content in cards 8 apart (`gap`), padding 24 (16 on phone). Never put a raised card inside a raised card; inside a card, use the inset grey plate or dividers.
 - A table lives in a card: title zone at the top, rows in the inset well on the card's content edges (the same left and right edge as the title, tabs and toolbar, UX24), caps 12px column heads, 1px row dividers, no zebra, numbers in tabular figures.
 - Spend the budget on the first viewport: at most 3 loud gradient kinds and 2 glows. The hero band is a loud moment; then use plain or inverse buttons on it. A primary inside a card, dialog or drawer has the gradient and the lit edge but no glow.
+- Spotlight (UX47): a dark block with the 135deg accent wash, the lit edge and the neutral `md` shadow. It counts as the third gradient kind of the viewport, so it has no glow and nothing else on the home adds one. A dark sidebar (`sidebar: 'dark'`) takes the style's own dark sidebar tone.
 - KPI tiles are cards: a 12px caps label, a 32px SemiBold tabular value, a muted note.
 - Status counts (UX23): tinted blocks: the status colour as a matte wash over the card with the status icon, the number in the ink, the share as a text line; never the gradient, a glow or a bar. A total and other non-status counts have no icon and no tint; a count of 0 drops its tint.
 - Charts (`TimeChart`, UX30): solid marks (S10: no gradient on data), the base status tones, the tooltip on the popover tone.

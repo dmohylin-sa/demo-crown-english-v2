@@ -8,7 +8,7 @@ import { theme as antdTheme, type ThemeConfig } from 'antd';
 import type { DesignConfig, ResolvedBrand, StyleContext, StyleModule, ThemeMode } from './types';
 import { resolveBrand } from './brand';
 import { BUTTON_TEXT, CONTROL_SIZES, TOUCH_CONTROL_SIZES, gapOf, radiusOf, radiusVars } from './scales';
-import { alpha, ensureContrast, isHex, luminance, mix, neutralTone, softTone, toHex } from './color';
+import { alpha, contrast, deepen, deepensMuddy, ensureContrast, isHex, luminance, mix, neutralTone, softTone, toHex, vividOn } from './color';
 
 export const BASE_FONT =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -115,6 +115,8 @@ export const CHART_TONES: Record<ThemeMode, Record<string, string>> = {
 };
 
 export type BuiltDesign = {
+  /** The brand colour is too close to a dark Spotlight to be its button (a navy, UX47): the button turns white. */
+  spotInverse: boolean;
   theme: ThemeConfig;
   cssVars: Record<string, string>;
   brand: ResolvedBrand;
@@ -148,10 +150,11 @@ function compose(cfg: DesignConfig, mode: ThemeMode, opts: BuildOptions = {}) {
   const ctx: StyleContext = { mode, variants, brand };
   const extra = style?.brandNotes?.(ctx) ?? [];
   if (extra.length) brand.notes.push(...extra);
+  if (cfg.sidebar === 'dark' && style?.darkBlocks === false) brand.notes.push(`${style.name} keeps its own sidebar: a dark sidebar is not part of this style, so the setting is ignored.`);
   const fonts = typeof style?.fonts === 'function' ? style.fonts(variants) : style?.fonts;
   const bodyFont = fontStack(brand.bodyFont ?? fonts?.body);
   const styled = withInfoTone(mergeTheme(baseTheme(ctx, bodyFont), style?.theme(ctx)), brand);
-  const merged = withTagTones(withFieldStates(opts.touch ? withTouchSizes(styled) : styled));
+  const merged = withMenuTone(withTagTones(withFieldStates(opts.touch ? withTouchSizes(styled) : styled)), mode);
   // badge red: the white number at 4.5:1 or more (antd's #FF4D4F gives 3.3:1); a style's own Badge colour wins
   const red = typeof merged.token?.colorError === 'string' ? merged.token.colorError : '#FF4D4F';
   merged.components = { ...merged.components, Badge: { colorError: ensureContrast(red, '#FFFFFF', 4.8), ...merged.components?.Badge } };
@@ -173,6 +176,15 @@ function withInfoTone(theme: ThemeConfig, brand: ResolvedBrand): ThemeConfig {
   const before = antdTheme.getDesignToken(theme);
   const link = { colorLink: before.colorLink, colorLinkHover: before.colorLinkHover, colorLinkActive: before.colorLinkActive };
   return { ...theme, token: { ...link, ...strip(theme.token), colorInfo: brand.info }, components: components as ThemeConfig['components'] };
+}
+
+/** The selected menu item in dark mode reads 4.5:1 on its soft tint: antd puts the brand colour itself on a dark shade
+ *  of it (2.3:1 for a violet). It shows in dark mode and in a dark sidebar. A style's own label wins. */
+function withMenuTone(theme: ThemeConfig, mode: ThemeMode): ThemeConfig {
+  const menu = theme.components?.Menu;
+  const t = antdTheme.getDesignToken(theme);
+  if (mode !== 'dark' || menu?.itemSelectedColor || !isHex(t.colorPrimary) || !isHex(t.controlItemBgActive)) return theme;
+  return { ...theme, components: { ...theme.components, Menu: { ...menu, itemSelectedColor: vividOn(t.colorPrimary, t.controlItemBgActive, 4.5) } } };
 }
 
 const FIELDS = ['Input', 'InputNumber', 'Select', 'DatePicker', 'Mentions', 'Cascader', 'TreeSelect', 'Form'] as const;
@@ -264,6 +276,40 @@ export function dividerTone(theme: ThemeConfig): Record<string, string> {
   return { '--ds-divider': luminance(card) > 0.5 ? mix(card, '#101828', 0.1) : mix(card, '#FFFFFF', 0.13) };
 }
 
+/** The brand colour as a chart mark (`tone="primary"` in TimeChart): the brand itself while it reads 3:1 on the card,
+ *  otherwise the same hue one step deeper (light) or more vivid (dark). A light yellow on a light card takes the ink: its
+ *  deep shade turns olive (UX28). A see-through or tinted card is a little nearer to the mark, hence the margin. */
+export function chartLead(theme: ThemeConfig, mode: ThemeMode): string | undefined {
+  const { colorPrimary } = antdTheme.getDesignToken(theme);
+  if (!isHex(colorPrimary)) return undefined;
+  if (mode === 'dark') return contrast(colorPrimary, '#3A3E48') >= 3 ? colorPrimary : vividOn(colorPrimary, '#3A3E48', 3);
+  if (contrast(colorPrimary, '#FFFFFF') >= 3.4) return colorPrimary;
+  return deepensMuddy(colorPrimary) ? '#2B2F36' : deepen(colorPrimary, '#FFFFFF', 3.4);
+}
+
+/** The tones of a dark Spotlight (UX47), from the brand colour. The block is a near-black ground with a wash of the
+ *  brand; the wash is as strong as it can be while the secondary text (white at 65 %) still reads 5:1 on it, so a
+ *  yellow or a pastel brand never greys the text out. The chart marks are the brand colour and a neutral, lifted until
+ *  they read 3.6:1 and 3:1 on that same wash, the lightest spot they can lie on: a navy brand would vanish otherwise. */
+export function spotTones(theme: ThemeConfig): Record<string, string> {
+  const { colorPrimary } = antdTheme.getDesignToken(theme);
+  if (!isHex(colorPrimary)) return {};
+  const ground = '#14161B';
+  const vivid = vividOn(colorPrimary, ground, 3);
+  let wash = ground;
+  for (let t = 0.02; t <= (deepensMuddy(vivid) ? 0.14 : 0.5); t += 0.02) {
+    const next = mix(ground, vivid, t);
+    if (contrast(mix(next, '#FFFFFF', 0.65), next) < 5) break;
+    wash = next;
+  }
+  return {
+    '--ds-spot-ground': ground,
+    '--ds-spot-wash': wash,
+    '--ds-spot-mark': vividOn(colorPrimary, wash, 3.6),
+    '--ds-spot-neutral': ensureContrast('#6B7282', wash, 3),
+  };
+}
+
 /** Writes those pairs into the Tag tokens, for every status the style did not colour itself. A label the style set
  *  is kept when it still reads 4.5:1 on the new fill. Styles that draw tags in CSS (an outline, a shadow, a solid
  *  block) are not touched by tokens; they read the same pairs from `--ds-tag-*` when they want them. */
@@ -308,6 +354,8 @@ export function buildDesign(cfg: DesignConfig, mode: ThemeMode, opts: BuildOptio
     // Chart status marks (TimeChart, UX30): a green and a red apart in lightness, so they stay distinct for
     // colour-blind readers (dataviz validator: CVD dE 9.2 light, 12.5 dark), plus warning, info and a neutral grey.
     ...CHART_TONES[mode],
+    // The brand colour as a chart mark, readable on the card (TimeChart tone="primary").
+    '--ds-chart-lead': chartLead(theme, mode) ?? brand.primary,
     // Field status inks (UX32): the line, ring and tint of an invalid or warning field; a style may set its own.
     '--ds-field-error': field.error,
     '--ds-field-warning': field.warning,
@@ -317,12 +365,16 @@ export function buildDesign(cfg: DesignConfig, mode: ThemeMode, opts: BuildOptio
     ...tagTones(theme),
     ...tabTones(theme),
     ...dividerTone(theme),
+    ...(mode === 'dark' && style?.darkBlocks !== false ? spotTones(theme) : {}),
     ...radiusVars(radius, gap),
     ...Object.fromEntries(brand.palette.map((c, i) => [`--ds-cat-${i + 1}`, c])),
     ...(style?.cssVars?.(ctx) ?? {}),
   };
 
+  const wash = cssVars['--ds-spot-wash'];
+  const fill = antdTheme.getDesignToken(theme).colorPrimary;
   return {
+    spotInverse: isHex(wash) && isHex(fill) && contrast(fill, wash) < 1.6,
     theme,
     cssVars,
     brand,

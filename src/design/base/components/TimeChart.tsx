@@ -30,7 +30,7 @@ const TONE: Record<ChartTone, string> = {
   warning: 'var(--ds-chart-warn)',
   processing: 'var(--ds-chart-info)',
   default: 'var(--ds-chart-neutral)',
-  primary: 'var(--ant-color-primary)',
+  primary: 'var(--ds-chart-lead, var(--ant-color-primary))', // the brand colour, readable on the card and in a Spotlight
 };
 
 type TimeChartProps = {
