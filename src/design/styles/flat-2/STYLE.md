@@ -48,7 +48,7 @@ glows and shadows. The effects change the look, never the interaction model. Whe
 - Status counts (UX23): tinted blocks: the status colour as a matte wash over the card with the status icon, the number in the ink, the share as a text line; never the gradient, a glow or a bar. A total and other non-status counts have no icon and no tint; a count of 0 drops its tint.
 - Charts (`TimeChart`, UX30): solid marks (S10: no gradient on data), the base status tones, the tooltip on the popover tone.
 - Controls are the shared scale (36 px, 14 px Medium labels; 40 px on a phone, UX22): the page primary keeps its gradient and glow at that size. Never `size="large"` in a page head, toolbar or form; the hero band is the one place for it.
-- A list page's table (`TableCard`, UX24): the inset well runs to the card's bottom edge however few rows it has, the caps header row stays on top, the pagination sits under the well inside the card.
+- A list page's table (`TableCard`, UX24): the inset well is as tall as its rows and stops at the window, the caps header row stays on top, the pagination sits under the well inside the card.
 - Side panels (`DetailDrawer`, UX26) are a raised layer: inside them use inset plates and dividers, never a raised card; the footer primary has the gradient and lit edge but no glow (S3).
 - Pages use the full content width (UX25): account and settings sections are cards side by side from lg, 8 apart.
 - Status is never colour alone: tags carry a label; glows never carry meaning.
@@ -60,7 +60,7 @@ glows and shadows. The effects change the look, never the interaction model. Whe
 4. S4 lit edge: every accent fill carries a 1px white top edge at rest, a brighter edge running round it on hover.
 5. S5 sidebar: with a light nav the desktop sidebar floats as a card with the md shadow; with `nav: 'pinned'` it is a full-height panel on the screen edge (sm shadow, no float). The header band is the canvas tone.
 6. S6 marks under edge: a checked checkbox, radio, switch and the current step paint the control pair under their own edge.
-7. S7 current: the toggle that is on takes the soft accent gradient with the accent ink label. The segment and the tab that are on are the card plate in the ink, bold, on a track that stands off the card: white on grey (UX33); an idle one takes half the plate on hover, never the full white.
+7. S7 current: the toggle that is on takes the soft accent gradient with the accent ink label. The segment and the tab that are on are the card plate in the ink, bold, with a thin line, on a track in the grey of the fields and the well of that card (S2, UX33); on the canvas the track is one tone darker and the line goes; an idle one takes half the plate on hover, never the full white.
 8. S8 deeper danger: the destructive button rests one step deeper than the base red.
 9. S9 thumbs and wells: switch and slider thumbs are raised white objects; the off switch and every track are recessed wells.
 10. S10 data ends: progress and track fills end round; chart bars stay solid (no gradient on data).

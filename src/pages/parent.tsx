@@ -22,6 +22,7 @@ import PersonAvatar, { Picture } from '../design/base/components/PersonAvatar';
 import StatusTag from '../design/base/components/StatusTag';
 import StepFlow from '../design/base/components/StepFlow';
 import SuccessArt from '../design/base/components/SuccessArt';
+import TableCard from '../design/base/components/TableCard';
 import SummaryLayout from '../design/base/components/SummaryLayout';
 import Zone, { IconTitle } from '../design/base/components/Zone';
 import {
@@ -30,7 +31,7 @@ import {
 } from '../data';
 import { newMessageIn, threadsOf, uid, useStore } from '../store';
 import {
-  AGE_STATUS, EmptyList, Field, HomeTop, ListCard, PhoneRows, PublicFrame, RecordingPlayer, SlotPicker, TXN_STATUS, VERIFIED, selectFilter,
+  AGE_STATUS, EmptyList, Field, HomeTop, PhoneRows, PublicFrame, RecordingPlayer, SlotPicker, TXN_STATUS, VERIFIED, selectFilter,
   useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery, type From, type Waiting,
 } from '../ui';
 
@@ -639,7 +640,7 @@ export function Payments() {
         <Col xs={24} sm={12} lg={8}><MetricCard label="Lessons purchased" value={bought} sub="From all paid transactions" icon={<CreditCardOutlined />} /></Col>
         <Col xs={24} sm={12} lg={8}><MetricCard label="Lessons used or booked" value={Math.max(0, bought - s.credits)} sub="Completed, no-show and booked lessons" icon={<CalendarOutlined />} /></Col>
       </Row>
-      <ListCard
+      <TableCard
         title={<IconTitle icon={<CreditCardOutlined />}>Transactions</IconTitle>}
         note="Amounts in pounds sterling (GBP), VAT included."
         toolbar={
@@ -686,7 +687,7 @@ export function Payments() {
             ]}
           />
         ))}
-      </ListCard>
+      </TableCard>
       <Modal
         title={doc ? `${doc.kind} ${doc.t.id}` : ''}
         open={!!doc}

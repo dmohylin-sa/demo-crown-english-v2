@@ -14,6 +14,7 @@
   --ds-f2-dur: 333ms;
   --ds-f2-ease: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ds-f2-move: cubic-bezier(0.4, 0, 0.2, 1);
+  --ds-f2-tab-line: 0 0 #0000;
   /* canvas place */
   --ds-f2-place: var(--ds-f2-card);
   --ds-f2-place-sh: var(--ds-f2-sh-sm);
@@ -30,6 +31,7 @@
 :root[data-design-style="flat-2"] :is(.ant-card, .ant-modal-container, .ant-drawer-section, .ant-popover-container, .app-sider),
 :root[data-design-style="flat-2"] .item-list.is-cards:not(:is(.ant-card, .ant-modal-container, .ant-drawer-section, .ant-popover-container, .app-sider) *) > .item-row {
   --ds-f2-place: var(--ds-f2-inset);
+  --ds-tab-track: var(--ds-f2-place); --ds-f2-tab-line: inset 0 0 0 1px var(--ds-f2-line);
   --ds-f2-place-sh: 0 0 #0000;
   --ds-f2-place-sh-hover: var(--ds-f2-ctl-hover);
   --ds-f2-pglow: 0 0 #0000;
@@ -331,8 +333,11 @@
 }
 
 /* ============================== Segmented and Tabs ============================== */
-/* One track recipe: a fill that stands off the card, padding 4; the item that is on is the card plate in the ink,
-   white on grey (UX33, S7). */
+/* One track recipe, padding 4; the item that is on is the card plate in the ink, bold (UX33, S7). In a card the track is
+   the grey of the fields and the table beside it (--ds-tab-track in the card place, above); white on that grey is only
+   1.09:1, so the item also has a thin line there, and in dark it is a plate two steps lighter than the track, 1.6:1. On
+   the canvas, where nothing stands beside it, the track keeps the base's darker grey and needs no line. */
+:root[data-design-style="flat-2"][data-theme="dark"] :is(.ant-card, .ant-modal-container, .ant-drawer-section, .ant-popover-container, .app-sider) { --ds-tab-thumb: color-mix(in srgb, var(--ds-f2-place) 84%, var(--ds-f2-ink)); --ds-f2-tab-line: 0 0 #0000; }
 
 :root[data-design-style="flat-2"] .ant-segmented {
   padding: 4px;
@@ -345,7 +350,7 @@
 :root[data-design-style="flat-2"] .ant-segmented :is(.ant-segmented-item-selected, .ant-segmented-thumb) {
   background: var(--ds-tab-thumb);
   color: var(--ds-f2-ink);
-  box-shadow: var(--ds-f2-sh-xs);
+  box-shadow: var(--ds-f2-tab-line), var(--ds-f2-sh-xs);
 }
 :root[data-design-style="flat-2"] .ant-segmented .ant-segmented-item-selected { font-weight: 600; }
 @media (hover: hover) {
@@ -371,7 +376,7 @@
   transition: background-color var(--ds-f2-dur) var(--ds-f2-ease), color var(--ds-f2-dur) var(--ds-f2-ease);
 }
 :root[data-design-style="flat-2"] .ant-tabs .ant-tabs-tab + .ant-tabs-tab { margin-inline-start: 0; }
-:root[data-design-style="flat-2"] .ant-tabs .ant-tabs-tab.ant-tabs-tab-active { background: var(--ds-tab-thumb); box-shadow: var(--ds-f2-sh-xs); }
+:root[data-design-style="flat-2"] .ant-tabs .ant-tabs-tab.ant-tabs-tab-active { background: var(--ds-tab-thumb); box-shadow: var(--ds-f2-tab-line), var(--ds-f2-sh-xs); }
 :root[data-design-style="flat-2"] .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn { color: var(--ds-f2-ink); font-weight: 600; }
 /* an idle tab takes half the plate on hover: white is the tab that is on */
 :root[data-design-style="flat-2"] .ant-tabs .ant-tabs-tab:not(.ant-tabs-tab-active):not(.ant-tabs-tab-disabled):hover { background-color: color-mix(in srgb, var(--ds-tab-thumb) 55%, transparent); }
@@ -439,6 +444,7 @@
 :root[data-design-style="flat-2"] .ant-tag {
   display: inline-flex; align-items: center; height: 24px; padding: 0 12px;
   border-color: transparent; font-size: 12px; line-height: 16px; font-weight: 600;
+  --ds-tag-plain-bg: var(--ds-f2-place); --ds-tag-plain-line: inset 0 0 0 1px var(--ds-f2-line); /* a tag that only describes (UX33) */
 }
 /* a clickable (checkable) chip takes the button radius; selected = the loud gradient + lit edge, no glow at rest */
 :root[data-design-style="flat-2"] .ant-tag.ant-tag-checkable { border-radius: var(--ds-radius-control); }

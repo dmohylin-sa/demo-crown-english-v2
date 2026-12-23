@@ -27,7 +27,7 @@ import {
   until, type Deck, type Lesson, type Level, type Payout,
 } from '../data';
 import { newMessageIn, pendingPayout, threadsOf, uid, useStore, type ReportDraft } from '../store';
-import { DeckPreview, EmptyList, Field, HomeTop, LESSON_STATUS, ListCard, PAYOUT_STATUS, Person, PhoneRows, selectFilter, useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery, type Waiting } from '../ui';
+import { DeckPreview, EmptyList, Field, HomeTop, LESSON_STATUS, PAYOUT_STATUS, Person, PhoneRows, selectFilter, useDateFilter, useFrom, useNow, useOpen, usePhone, useQuery, type Waiting } from '../ui';
 
 const MIN = 60_000;
 
@@ -183,7 +183,7 @@ export function Completed() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Completed lessons" sub="Your lesson history. A lesson counts for payout when it is Completed or No-show." />
-      <ListCard
+      <TableCard
         title={<IconTitle icon={<HistoryOutlined />}>History</IconTitle>}
         toolbar={
           <FilterBar
@@ -223,7 +223,7 @@ export function Completed() {
             ]}
           />
         ))}
-      </ListCard>
+      </TableCard>
       <DetailDrawer open={!!row} onClose={() => setRow(null)} title={row ? `Lesson with ${row.student}` : ''} subtitle={row ? fmtDateTime(row.start) : undefined}
         status={row ? <StatusTag status={row.status} map={LESSON_STATUS} /> : undefined}
         actions={row ? [{ key: 'report', label: s.reportDrafts[row.id] ? 'Continue report' : 'Report lesson', icon: <FileTextOutlined />, onClick: () => open(`/teacher/report/${row.id}`) }] : undefined}>
@@ -254,7 +254,7 @@ export function Roster() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Students" sub="Every child who has a lesson with you. Open a row to see the profile." />
-      <ListCard
+      <TableCard
         title={<IconTitle icon={<UserOutlined />}>Student roster</IconTitle>}
         toolbar={
           <FilterBar
@@ -291,7 +291,7 @@ export function Roster() {
             ]}
           />
         ))}
-      </ListCard>
+      </TableCard>
       <DetailDrawer open={!!open} onClose={() => setOpen(null)} title={open?.name ?? ''} subtitle={open ? `${open.age} years - ${LEVEL_LABEL[open.level]}` : undefined}>
         {open ? (
           <>
@@ -414,7 +414,7 @@ export function Earnings() {
         <Col xs={24} sm={12} xl={6}><MetricCard label="Total earned to date" value={gbp(paid + pending)} sub="After the commission" icon={<DollarOutlined />} /></Col>
         <Col xs={24} sm={12} xl={6}><MetricCard label="You earn per lesson" value={gbp(rate)} sub={`After the ${s.commission}% commission`} icon={<PercentageOutlined />} /></Col>
       </Row>
-      <ListCard
+      <TableCard
         title={<IconTitle icon={<BankOutlined />}>Payout history</IconTitle>}
         note="Amounts in pounds sterling (GBP)."
         toolbar={
@@ -448,7 +448,7 @@ export function Earnings() {
             ]}
           />
         ))}
-      </ListCard>
+      </TableCard>
       <Modal title="Payout rules" open={rules} onCancel={() => setRules(false)} footer={<Button onClick={() => setRules(false)}>Close</Button>}>
         <ItemList label="Payout rules" variant="cards" items={ALL_RULES} />
       </Modal>

@@ -182,7 +182,8 @@ export function DesignProvider({ config, children }: { config: DesignConfig; chi
 
   return (
     <DesignContext value={value}>
-      <ConfigProvider theme={built.theme} getPopupContainer={stage ? () => stage : undefined} modal={{ centered: true }} table={{ expandable: { expandIcon: (p) => <ExpandToggle {...p} /> } }}>
+      {/* The X of a side panel or a sheet sits at the right end of its head, where a dialog has it (UX26). */}
+      <ConfigProvider theme={built.theme} getPopupContainer={stage ? () => stage : undefined} modal={{ centered: true }} drawer={{ closable: { placement: 'end' } }} table={{ expandable: { expandIcon: (p) => <ExpandToggle {...p} /> } }}>
         <AntdApp>{children}</AntdApp>
       </ConfigProvider>
     </DesignContext>

@@ -5,6 +5,8 @@ import { Tag, Tooltip, type TagProps } from 'antd';
 // color: a semantic keyword ('success' | 'processing' | 'warning' | 'error' | 'default'),
 // a preset ('blue', 'green', ...) or a hex. variant (antd 6): 'filled' (default look),
 // 'outlined' or 'solid'. The pill shape comes from theme.ts (Tag.borderRadiusSM).
+// A neutral status (Draft, Cancelled) takes 'default', a fuller grey that holds its place beside the coloured ones. No
+// color at all is a label that only describes (Optional) and is paler, like a plain <Tag> (UX33).
 // A tag that makes a claim (Verified, Approved, Secure) explains it: `hint` in the map, or on the tag, is the tooltip
 // that says what was checked and by whom (ux-behaviour.md B7).
 //

@@ -7,7 +7,9 @@ import { ToolbarNeedContext } from './TableCard';
 
 // The filter bar of a list (references/ux-layout.md UX10, ux-behaviour.md B14): one pattern for every list.
 //   search field (a search icon inside, no button: it filters as people type and at once on Enter)
-//   then the filters, one control type per kind, each the same width and named inside the control ("Status  All")
+//   then the filters, one control type per kind, each the same width. An empty select reads as one phrase
+//   ("All statuses", its `allLabel`); without a phrase its name stands inside it ("Status  All"). A date range has two
+//   placeholders of its own, so its name stands before it.
 //   then "Clear filters" with the count, only when something is on; list tools (refresh, export) at the right end.
 // Everything applies at once. The filters are dropdowns above the list, never a side panel on a desktop: the search
 // gives way first (down to 160 px), then the filters that still do not fit (or come after the `inline` limit) wait
@@ -18,9 +20,10 @@ import { ToolbarNeedContext } from './TableCard';
 //   <FilterBar
 //     search={{ value: q, onSearch: setQ, placeholder: 'Search orders' }}
 //     filters={[
-//       { kind: 'select', key: 'status', label: 'Status', hint: 'Open or closed.', value: status, onChange: setStatus,
-//         options: [{ value: 'open', label: 'Open' }, { value: 'closed', label: 'Closed' }] },
-//       { kind: 'multi', key: 'tags', label: 'Tags', hint: 'Any of these tags.', value: tags, onChange: setTags, options },
+//       { kind: 'select', key: 'status', label: 'Status', allLabel: 'All statuses', hint: 'Open or closed.', value: status,
+//         onChange: setStatus, options: [{ value: 'open', label: 'Open' }, { value: 'closed', label: 'Closed' }] },
+//       { kind: 'multi', key: 'tags', label: 'Tags', allLabel: 'Any tag', hint: 'Any of these tags.', value: tags,
+//         onChange: setTags, options },
 //       { kind: 'dates', key: 'placed', label: 'Placed', hint: 'When the order was placed.', value: range, onChange: setRange },
 //     ]}
 //     onClear={clearAll}
@@ -32,7 +35,8 @@ export type FilterOption = { value: string; label: ReactNode };
 
 type Common = {
   key: string;
-  /** The filter's name: inside the control in the bar, the field label in the panel or the sheet. */
+  /** The filter's name: what a screen reader says, the field label in the panel or the sheet, and in the bar the name
+   *  before a date range or inside a select without a phrase (`allLabel`). */
   label: string;
   /** One line under the label when the filter sits in the "More filters" panel or the phone sheet (UX21). */
   hint: string;
@@ -46,7 +50,9 @@ export type FilterDef = Common &
         options: FilterOption[];
         value?: string;
         onChange: (value: string | undefined) => void;
-        /** The empty choice (default "All"). */
+        /** The empty choice as a phrase that names the filter ("All statuses", "Any storage"); a chosen value then
+         *  stands alone ("Paid"). Leave it out when a value does not say what it is ("7 days", "Yes"): the name stays
+         *  inside the control. One word ("Any") names nothing, so the name stays then too. */
         allLabel?: string;
       }
     | {
@@ -55,6 +61,8 @@ export type FilterDef = Common &
         options: FilterOption[];
         value: string[];
         onChange: (value: string[]) => void;
+        /** The empty choice as a phrase ("Any owner"), as in a select. */
+        allLabel?: string;
         /** How many may be picked. */
         max?: number;
       }
@@ -83,8 +91,10 @@ const CLEAR_W = 112;
 const CLEAR_ICON_W = 44;
 const MORE_W = 148;
 
-const widthOf = (f: FilterDef) =>
+const controlWidth = (f: FilterDef) =>
   f.kind === 'dates' ? (f.showTime ? FILTER_WIDTH.datesTime : FILTER_WIDTH.dates) : f.kind === 'custom' ? (f.width ?? FILTER_WIDTH.custom) : FILTER_WIDTH[f.kind];
+/** The room a filter takes in the row: a date range also counts its name (at most 9 px a letter) and the space round it. */
+const widthOf = (f: FilterDef) => controlWidth(f) + (f.kind === 'dates' ? f.label.length * 9 + 16 : 0);
 
 export const isFilterActive = (f: FilterDef) =>
   f.kind === 'select'
@@ -216,15 +226,17 @@ export default function FilterBar({ search, filters, onClear, extra, inline = 4 
 }
 
 function renderFilter(f: FilterDef, inDrawer: boolean): ReactNode {
-  const width = inDrawer ? '100%' : widthOf(f);
-  // In the bar the name sits inside the control (antd `prefix`); in the panel or the sheet the field label above it carries it.
-  const prefix = inDrawer ? undefined : <span className="filter-bar-name">{f.label}</span>;
+  const width = inDrawer ? '100%' : controlWidth(f);
+  // In the panel or the sheet the field label above the control carries the name.
+  const name = inDrawer ? undefined : <span className="filter-bar-name">{f.label}</span>;
+  // A phrase of two words or more names the filter by itself; "All" or "Any" does not.
+  const phrase = 'allLabel' in f && /\S\s+\S/.test(f.allLabel ?? '');
   switch (f.kind) {
     case 'select':
       return (
         <Select
           aria-label={f.label}
-          prefix={prefix}
+          prefix={phrase ? undefined : name}
           allowClear
           virtual={false}
           popupMatchSelectWidth={false}
@@ -240,23 +252,22 @@ function renderFilter(f: FilterDef, inDrawer: boolean): ReactNode {
         <Select
           mode="multiple"
           aria-label={f.label}
-          prefix={prefix}
+          prefix={phrase ? undefined : name}
           allowClear
           maxCount={f.max}
           maxTagCount="responsive"
           popupMatchSelectWidth={false}
-          placeholder="Any"
+          placeholder={f.allLabel ?? 'Any'}
           value={f.value}
           onChange={(v: string[]) => f.onChange(v)}
           options={f.options}
           style={{ width }}
         />
       );
-    case 'dates':
-      return (
+    case 'dates': {
+      const picker = (
         <DatePicker.RangePicker
           aria-label={f.label}
-          prefix={prefix}
           allowEmpty={[true, true]}
           placeholder={['Start', 'End']}
           showTime={f.showTime ? { format: 'HH:mm' } : undefined}
@@ -267,6 +278,8 @@ function renderFilter(f: FilterDef, inDrawer: boolean): ReactNode {
           style={{ width }}
         />
       );
+      return inDrawer ? picker : <span className="filter-bar-dates">{name}{picker}</span>;
+    }
     default:
       return f.render({ inDrawer, width });
   }

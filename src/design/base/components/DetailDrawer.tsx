@@ -5,8 +5,8 @@ import ClampText from './ClampText';
 import ResponsiveMenu from './ResponsiveMenu';
 
 // A side panel for one record (references/ux-layout.md UX26): the details of a row, opened from a list.
-// - Head: the close control, the title on one line (cut with "...", full text on hover) and its status next to it.
-//   Nothing else: no buttons in the head, no tag pushed under the title.
+// - Head: the title on one line (cut with "...", full text on hover) and its status next to it, the X at the right
+//   end (DesignProvider places it). Nothing else: no buttons in the head, no tag pushed under the title.
 // - Actions: one row in the footer, outside the scrolling body: the primary on the right (the next step), the
 //   secondaries left of it, and every other action in one "More" menu (a bottom sheet on a phone). Danger actions
 //   always go in "More", last. All buttons are the default size (UX22).

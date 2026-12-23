@@ -28,7 +28,7 @@ import {
 } from '../data';
 import { uid, useMarkSeen, useStore } from '../store';
 import {
-  ALERT_STATUS, DOC_ICON, DeckPreview, DocsBar, EmptyList, Field, HomeTop, INCIDENT_STATUS, KEPT, ListCard, Person, PhoneRows, RecordingPlayer,
+  ALERT_STATUS, DOC_ICON, DeckPreview, DocsBar, EmptyList, Field, HomeTop, INCIDENT_STATUS, KEPT, Person, PhoneRows, RecordingPlayer,
   USER_STATUS, VETTING_STATUS, completenessOf,
   selectFilter, useDateFilter, useFrom, useOpen, usePhone, useQuery, type Waiting,
 } from '../ui';
@@ -192,7 +192,7 @@ export function Vetting() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Teacher vetting" sub="Review each application before the teacher appears to parents. Open a row to see the documents." />
-      <ListCard
+      <TableCard
         tabList={[
           { key: 'pending', label: `To review (${s.teachers.filter((t) => inTab(t, 'pending')).length})` },
           { key: 'done', label: `Decided (${s.teachers.filter((t) => inTab(t, 'done')).length})` },
@@ -225,7 +225,7 @@ export function Vetting() {
             columns={APPLICATION_COLUMNS}
           />
         ))}
-      </ListCard>
+      </TableCard>
     </Flex>
   );
 }
@@ -389,7 +389,7 @@ export function Incidents() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Incidents" sub="Reports that teachers send after a lesson. New reports are on top." />
-      <ListCard
+      <TableCard
         title={<IconTitle icon={<WarningOutlined />}>Reported lessons</IconTitle>}
         toolbar={
           <FilterBar
@@ -430,7 +430,7 @@ export function Incidents() {
             ]}
           />
         ))}
-      </ListCard>
+      </TableCard>
     </Flex>
   );
 }
@@ -547,7 +547,7 @@ export function ChatAudit() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Chat audit" sub="Read every chat between parents and teachers. The system checks each message for phone numbers, email addresses and payment links." />
-      <ListCard
+      <TableCard
         tabList={[
           { key: 'dashboard', label: 'Dashboard chat' },
           { key: 'classroom', label: 'Classroom chat' },
@@ -593,7 +593,7 @@ export function ChatAudit() {
             ]}
           />
         ))}
-      </ListCard>
+      </TableCard>
       <MessageDrawer msgId={msgId} onClose={() => setMsgId(null)} />
     </Flex>
   );
@@ -615,7 +615,7 @@ export function Recordings() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Recordings" sub="Every lesson is recorded. A recording is deleted after 30 days unless you lock it." />
-      <ListCard
+      <TableCard
         tabList={[
           { key: 'vault', label: `Recordings (${s.recordings.filter((r) => !r.deletedAt).length})` },
           { key: 'log', label: 'Deletion log' },
@@ -665,7 +665,7 @@ export function Recordings() {
             ]}
           />
         ))}
-      </ListCard>
+      </TableCard>
     </Flex>
   );
 }
@@ -753,7 +753,7 @@ export function Users() {
   return (
     <Flex vertical gap={24}>
       <PageHead title="Users" sub="All parents, students and teachers. Search by name, email or the name of a child." />
-      <ListCard
+      <TableCard
         tabList={USER_TABS}
         activeTabKey={tab}
         onTabChange={(k) => q.set({ tab: k === 'all' ? undefined : k })}
@@ -793,7 +793,7 @@ export function Users() {
             ]}
           />
         ))}
-      </ListCard>
+      </TableCard>
     </Flex>
   );
 }
@@ -932,7 +932,7 @@ export function Content() {
     <Flex vertical gap={24}>
       <PageHead title="Lesson content" sub="The PDF slides of each lesson, by level and unit. Students see slides only in the live class."
         action={<Button type="primary" icon={<UploadOutlined />} onClick={() => openDlg()}>Upload PDF</Button>} />
-      <ListCard
+      <TableCard
         tabList={[{ key: 'all', label: 'All' }, ...LEVELS.map((l) => ({ key: l, label: LEVEL_LABEL[l] }))]}
         activeTabKey={tab}
         onTabChange={(k) => q.set({ tab: k === 'all' ? undefined : k })}
@@ -973,7 +973,7 @@ export function Content() {
             ]}
           />
         ))}
-      </ListCard>
+      </TableCard>
       <DeckPreview deck={preview} onClose={() => setPreview(null)} />
       <Modal
         title={dlg?.edit ? `Edit "${dlg.edit.title}"` : 'Upload a lesson PDF'}
@@ -1045,7 +1045,7 @@ export function Commission() {
         <Col xs={24} sm={12} lg={8}><MetricCard label="Teacher share" value={`${100 - s.commission}%`} sub="Paid out weekly" icon={<TeamOutlined />} /></Col>
         <Col xs={24} sm={12} lg={8}><MetricCard label="Last change" value={fmtDate(s.commissionLog[s.commissionLog.length - 1].at)} sub={`By ${s.commissionLog[s.commissionLog.length - 1].by}`} icon={<HistoryOutlined />} /></Col>
       </Row>
-      <ListCard
+      <TableCard
         title={<IconTitle icon={<HistoryOutlined />}>Change history</IconTitle>}
         note="Each payment is split at the moment of payment. The teacher's share is held until the lesson is Completed or No-show."
         toolbar={
@@ -1073,7 +1073,7 @@ export function Commission() {
             ]}
           />
         ))}
-      </ListCard>
+      </TableCard>
       <Modal title="Change the commission" open={open} onCancel={() => setOpen(false)} okText={value === null || value === s.commission ? 'Save commission' : `Set to ${value}%`} okButtonProps={{ disabled: value === null || value === s.commission }} onOk={save}>
         <Field label="New commission" required hint="From 0 to 50 percent. It applies to new bookings only.">
           <InputNumber style={{ width: '100%' }} min={0} max={50} precision={0} placeholder="e.g. 20" value={value} onChange={setValue} suffix="%" />

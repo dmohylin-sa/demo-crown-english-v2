@@ -2,22 +2,23 @@ import type { ReactNode } from 'react';
 import { Card } from 'antd';
 import { useDesign } from './DesignProvider';
 import DarkIsland from './DarkIsland';
-import FactList from './FactList';
+import MetricCard from './MetricCard';
 
 // The one anchor of a role's home screen (references/ux-layout.md UX47): the block the eye meets first. It says what
-// waits for this person and carries the button that starts it; its right side holds one strong visual. It opens the
-// page in the place of PageHead: `eyebrow` names the page, `title` is the h1. Everything under it stays calm.
+// waits for this person and carries the button that starts it; one strong visual goes with it. It opens the page in
+// the place of PageHead: `eyebrow` names the page, `title` is the h1. Everything around it stays calm.
 //
 // - One per home, on no other page, never on a page with a .hero (that one is for a public or a first-time page).
 // - It shows scope, not decoration: `story` names the item of the scope document (the WBS row) it stands for. It is
 //   required, so a spotlight without a story does not compile. It is a note in the code and is never rendered (B9).
 // - Its number is said once: no tile, attention card or tab under it repeats the same count (UX23).
 // - Its button is the next piece of work, not the main task that already sits in the header (UX27).
-// - One filling on the right, by what the story holds:
+// - One filling, by what the story holds:
 //     aside    a TimeChart with one series in the brand colour (tone="primary"), when the story has data over time;
 //              a comparison (last year) is tone="default". A split by status keeps its status tones, so it is a chart
 //              of its own further down, never here: one status has one colour on the whole page (UX30).
-//     facts    2 or 3 numbers, when it has none (a FactList with the style's tile numbers)
+//     facts    2 or 3 numbers about the rest of the day, when it has none: they are MetricCards of their own, two beside
+//              the block, three in a row under it, so the block keeps one message. They are the home's row of tiles
 //     picture  a wide picture, for a consumer role (a student, a guest, a buyer): the product in use by this person,
 //              never the topic of a record or a pretty view (UX41). Keep its subject right of the middle: the left third
 //              fades into the block, a tablet crops the sides, a phone shows it whole on top (about 2:1)
@@ -52,8 +53,8 @@ type SpotlightFilling =
 export default function Spotlight(props: SpotlightBase & SpotlightFilling) {
   const { eyebrow, title, text, action, aside, asideTitle, asideNote, facts, picture } = props;
   const { island, darkBlocks, spotInverse } = useDesign();
-  const filling = aside ? 'has-aside' : facts ? 'has-facts' : picture ? 'has-picture' : 'is-plain';
-  return (
+  const filling = aside ? 'has-aside' : picture ? 'has-picture' : 'is-plain';
+  const block = (
     <DarkIsland>
       <Card
         className={['spotlight', filling, darkBlocks ? 'is-dark' : '', spotInverse ? 'is-inverse-action' : '', island?.className].filter(Boolean).join(' ')}
@@ -76,11 +77,17 @@ export default function Spotlight(props: SpotlightBase & SpotlightFilling) {
             {aside}
           </div>
         ) : null}
-        {facts ? (
-          <FactList className="spotlight-aside spotlight-facts" layout="above" items={facts.map((f) => ({ label: f.label, value: <span className="metric-value">{f.value}</span>, note: f.note }))} />
-        ) : null}
         {picture ? <img className="spotlight-picture" src={picture.src} alt={picture.alt} style={picture.position ? { objectPosition: picture.position } : undefined} /> : null}
       </Card>
     </DarkIsland>
+  );
+  if (!facts?.length) return block;
+  return (
+    <div className={`spotlight-row${facts.length < 3 ? ' is-beside' : ''}`}>
+      {block}
+      <div className="spotlight-numbers">
+        {facts.map((f, i) => <MetricCard key={i} label={f.label} value={f.value} sub={f.note} />)}
+      </div>
+    </div>
   );
 }

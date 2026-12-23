@@ -3,9 +3,9 @@ import { Card, Grid, type CardProps } from 'antd';
 import { useFillHeight } from './useFillHeight';
 
 // A work surface that fills the window (references/ux-layout.md UX40): a conversation, an editor, a map, a board, a
-// call. Like a page's table (TableCard, UX24), the card runs from where it starts to the bottom of the window with
-// the page's paddings kept; its panes scroll inside and the page itself does not scroll. On a phone it keeps its
-// natural height and the page scrolls.
+// call. The card always runs from where it starts to the bottom of the window with the page's paddings kept (a table
+// does so only when its rows need it, TableCard, UX24); its panes scroll inside and the page itself does not scroll.
+// On a phone it keeps its natural height and the page scrolls.
 //
 //   <FillCard>
 //     <SplitView side={<ItemList items={threads} />} sideLabel="Conversations">

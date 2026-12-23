@@ -88,7 +88,9 @@ span.header-status:focus-visible { outline: 2px solid var(--ant-color-primary); 
 @keyframes ds-status-pulse { 50% { opacity: 0.35; } }
 /* The user menu: one avatar button; name, role, theme and sign-out live in its menu (UX27). */
 .user-menu-trigger.ant-btn { padding: 0; }
-.user-menu-avatar.ant-avatar { flex: none; background: var(--ds-tag-neutral-bg, var(--ant-color-fill-secondary)); color: var(--ant-color-text-heading); font-size: 12px; font-weight: 700; }
+.user-menu-avatar.ant-avatar { flex: none; font-size: 12px; font-weight: 700; }
+/* Initials on the brand tint: on plain grey they look like an empty place. A style that colours its avatars wins. */
+.user-menu-avatar.ant-avatar:not(.ant-avatar-image) { background: var(--ds-chip-primary-bg); color: var(--ds-chip-primary-ink, var(--ant-color-text-heading)); }
 /* The menu's head: the avatar, the name and one line under it. Rows have an icon each and room between them. */
 .user-menu-head { display: flex; align-items: center; gap: 12px; padding: 4px 0 6px; min-width: 216px; max-width: 300px; }
 .user-menu-head .user-menu-avatar.ant-avatar { font-size: 14px; }
@@ -185,6 +187,13 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 .ant-tag.ant-tag-filled:is(.ant-tag-magenta, .ant-tag-red, .ant-tag-volcano, .ant-tag-orange, .ant-tag-gold, .ant-tag-yellow, .ant-tag-lime, .ant-tag-green, .ant-tag-cyan, .ant-tag-blue, .ant-tag-geekblue, .ant-tag-purple, .ant-tag-pink):not(.ant-tag-disabled) {
   background: color-mix(in srgb, currentColor 16%, var(--ant-color-bg-container));
 }
+/* A tag without a colour only describes (a topic, a level), so it is quieter than a status, also than a neutral one
+   (color="default": Draft, Cancelled), which keeps the fill above. A style opts in with --ds-tag-plain-bg and, when that
+   fill is too pale to stand off alone, a line in --ds-tag-plain-line. Not in a table: a row may have that same grey. */
+.ant-tag.ant-tag-filled:where(:not(.ant-table-wrapper *, .ant-tag-disabled, .ant-tag-default, .ant-tag-success, .ant-tag-processing, .ant-tag-warning, .ant-tag-error, .ant-tag-magenta, .ant-tag-red, .ant-tag-volcano, .ant-tag-orange, .ant-tag-gold, .ant-tag-yellow, .ant-tag-lime, .ant-tag-green, .ant-tag-cyan, .ant-tag-blue, .ant-tag-geekblue, .ant-tag-purple, .ant-tag-pink)) {
+  background: var(--ds-tag-plain-bg, var(--ant-tag-default-bg)); box-shadow: var(--ds-tag-plain-line, none);
+}
+:root[data-design-style="default"] .ant-tag { --ds-tag-plain-bg: var(--ds-plate); --ds-tag-plain-line: inset 0 0 0 1px var(--ds-divider); }
 /* The tab or segment that is on carries the weight (UX33). */
 .ant-segmented .ant-segmented-item-selected, .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn { font-weight: 600; }
 /* One tab look in the app (UX33): in the Default look, Tabs take the Segmented control's track and plate, so a page
@@ -196,6 +205,12 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 :root[data-design-style="default"] .ant-tabs:not(.ant-tabs-card) .ant-tabs-tab.ant-tabs-tab-active { background: var(--ds-tab-thumb); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12); }
 :root[data-design-style="default"] .ant-tabs:not(.ant-tabs-card) .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn { color: var(--ant-color-text-heading); }
 :root[data-design-style="default"] .ant-tabs:not(.ant-tabs-card) .ant-tabs-ink-bar { display: none; }
+/* In a card the track takes the card's own pale grey (UX33): a second, near grey beside it looks like a mistake. White on
+   it is only 1.09:1, so the item that is on gets a thin line, as the fields have. On the page that grey would vanish, so a
+   track there keeps the darker tone. */
+:root[data-design-style="default"][data-theme="light"] :is(.ant-card, .ant-modal-container, .ant-drawer-section, .ant-popover-container) { --ds-tab-track: var(--ds-plate); }
+:root[data-design-style="default"][data-theme="light"] .ant-segmented { background: var(--ds-tab-track); }
+:root[data-design-style="default"][data-theme="light"] :is(.ant-segmented :is(.ant-segmented-item-selected, .ant-segmented-thumb), .ant-tabs:not(.ant-tabs-card) .ant-tabs-tab.ant-tabs-tab-active) { box-shadow: inset 0 0 0 1px var(--ds-divider), 0 1px 2px rgba(16, 24, 40, 0.1); }
 /* A track in a card head keeps air around it (UX33): 12 px from the card's top edge and 12 px to the head's
    divider. antd's line tabs needed none: their labels carried the padding the track's tabs gave up. */
 :root[data-design-style="default"] .ant-card-head > .ant-card-head-tabs:not(.ant-tabs-card) { margin-bottom: -16px; }
@@ -341,8 +356,6 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
 .spotlight-aside-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; margin-bottom: 8px; }
 .spotlight-aside-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--ant-color-text-heading); }
 .spotlight-aside-note { font-size: 13px; color: var(--ant-color-text-secondary); }
-.spotlight-facts .metric-value { display: block; margin-top: 4px; }
-.spotlight-facts .fact + .fact { padding-inline-start: 24px; border-inline-start: 1px solid var(--ds-divider, var(--ant-color-split)); }
 /* The picture fills the right side edge to edge and fades into the block, so the text never lies on it. A style without
    gradients sets --ds-spot-fade: none and the picture ends on a clean edge. */
 :root .ant-card.spotlight.has-picture > .ant-card-body { min-height: 300px; }
@@ -363,8 +376,25 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
   .spotlight.is-plain .spotlight-action { margin-top: 24px; }
   .spotlight-action > .ant-btn { flex: 1 1 100%; }
   .spotlight-picture { inset-block: 0 auto; width: 100%; height: 176px; border-radius: 0; border-start-start-radius: inherit; border-start-end-radius: inherit; -webkit-mask-image: none; mask-image: none; }
-  .spotlight-facts .fact + .fact { padding-inline-start: 12px; }
 }
+
+/* The numbers of a home (`facts`) are cards of their own, so the block keeps one message: a row under it, or, for one or
+   two, a column beside it from lg, on the column lines of a Row (16 and 8 of 24). There the button stays under the text:
+   beside it, two thirds of a row would break the title. */
+.spotlight-row { display: grid; gap: var(--ds-gap, 16px); }
+.spotlight-numbers { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--ds-gap, 16px); min-width: 0; }
+:root .spotlight-row.is-beside > .ant-card.spotlight.is-plain > .ant-card-body { height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "action"; align-content: center; }
+.spotlight-row.is-beside > .spotlight.is-plain .spotlight-action { margin-top: 24px; }
+@media (min-width: 992px) {
+  .spotlight-row.is-beside { grid-template-columns: calc((100% + var(--ds-gap, 16px)) * 2 / 3 - var(--ds-gap, 16px)) minmax(0, 1fr); }
+  .spotlight-row.is-beside > .spotlight-numbers { grid-auto-flow: row; grid-auto-rows: 1fr; }
+}
+@media (max-width: 640px) {
+  :root .spotlight-row.is-beside .metric-card > .ant-card-body { padding-inline: 12px; }
+  :root .spotlight-row.is-beside .metric-label { letter-spacing: 0; }
+}
+@media (max-width: 575px) { .spotlight-row:not(.is-beside) > .spotlight-numbers { grid-auto-flow: row; } }
+@media (max-width: 380px) { .spotlight-row > .spotlight-numbers { grid-auto-flow: row; } }
 
 /* ---- Sign-in (SignInLayout, UX47): one card, the form left, the picture right; the card is the style's own ---- */
 .signin { min-height: 100dvh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
@@ -546,12 +576,12 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
    working, which `hidden` would not. */
 .ant-table-wrapper .ant-table { overflow: clip; }
 
-/* ---- A list page's table fills the page height (TableCard, UX24) ----
-   TableCard sets the card's height (window bottom minus the card's top) and hands the Table a scroll.y. Here every
-   box from the card body down to .ant-table-body is a flex column, so the rows area takes whatever height is left
-   under the head, the toolbar and the pagination: the header row stays, the rows scroll, the pagination sits on the
-   card's bottom edge, and a short list still fills the card. The !important beats the max-height antd writes inline
-   from scroll.y. Only .is-fill: on a phone the card keeps its natural height. */
+/* ---- A list page's table is as tall as its rows, up to the window (TableCard, UX24) ----
+   TableCard sets the card's height (window bottom minus the card's top, or the height of the rows when they all fit:
+   .is-whole) and hands the Table a scroll.y. Here every box from the card body down to .ant-table-body is a flex
+   column, so the rows area takes whatever height is left under the head, the toolbar and the pagination: the header row
+   stays, the rows scroll and the pagination sits on the card's bottom edge. The !important beats the max-height antd
+   writes inline from scroll.y. Only .is-fill: on a phone the card keeps its natural height. */
 .table-card.is-fill { display: flex; flex-direction: column; }
 .table-card.is-fill > .ant-card-head { flex: none; }
 .table-card.is-fill > .ant-card-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
@@ -566,8 +596,8 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
 }
 .table-card.is-fill .ant-table-wrapper :is(.ant-table-title, .ant-table-header, .ant-table-footer, .ant-table-pagination) { flex: none; }
 .table-card.is-fill .ant-table-body { flex: 1 1 0; min-height: 0; max-height: none !important; }
-/* An empty list centres its empty state in the rows area instead of leaving it at the top. */
-.table-card.is-fill .ant-table-body > table:has(.ant-table-placeholder) { height: 100%; }
+/* All rows show: no empty scroll track beside them. The !important beats the overflow antd writes inline. */
+.table-card.is-whole .ant-table-body { overflow-y: auto !important; }
 /* A sentence in an empty table is read, so it has the muted ink; antd gives it the ink of disabled text. */
 .ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder > td { color: var(--ant-color-text-secondary); }
 .table-card-toolbar { margin-bottom: 12px; }
@@ -582,7 +612,7 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
 /* The note: one muted line at the bottom left; with a pagination row it sits on that row (UX10). */
 .table-card-note { flex: none; display: flex; align-items: center; gap: 6px; min-height: var(--ant-control-height, 36px); margin-top: 12px; font-size: 13px; color: var(--ant-color-text-secondary); }
 .table-card.has-note:has(.ant-table-pagination) .table-card-note { max-width: 50%; margin-top: calc(-1 * var(--ant-control-height, 36px) - var(--table-card-pg-gap, 16px)); margin-bottom: var(--table-card-pg-gap, 16px); pointer-events: none; }
-/* A fill page ends 24 px above the window's bottom: the style's tall page-end padding would push it off screen.
+/* A page with such a card ends 24 px above the window's bottom: the style's tall page-end padding would push it off screen.
    The doubled class outranks every style's .content-wrap padding. */
 :root .content-wrap.content-wrap:has(:is(.table-card, .fill-card).is-fill) { padding-bottom: 24px; }
 /* One page: only the count, no page controls (UX24). The row keeps its height, so a note still sits on its line. */
@@ -593,7 +623,9 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
 /* ---- Filter bar (FilterBar, UX10): search, the filters at fixed widths, "Clear filters", list tools right ---- */
 .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .filter-bar-item { display: inline-flex; flex: none; }
-.filter-bar-name { color: var(--ant-color-text-secondary); font-weight: 500; }
+.filter-bar-name { font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--ant-color-text-secondary); }
+/* The name of a date range stands before it (its own two placeholders fill the field), nearer to it than its neighbour. */
+.filter-bar-dates { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: 8px; }
 .filter-bar-clear.ant-btn:not(.is-icon) { padding-inline: 4px; }
 .filter-bar-clear.ant-btn.is-icon { flex: none; color: var(--ant-color-text-secondary); }
 .filter-bar-extra { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; flex: none; }
@@ -605,6 +637,9 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
 /* ---- Side panels (DetailDrawer, UX26): title and status on one line, actions in one footer row ---- */
 .ds-drawer .ant-drawer-header-title, .ds-drawer .ant-drawer-title { min-width: 0; }
 .ds-drawer .ant-drawer-title { flex: 1 1 auto; }
+/* The X at the right end: room between it and a long title or its status, less of it on a phone. */
+.ant-drawer .ant-drawer-close.ant-drawer-close-end { margin-inline-start: 16px; }
+@media (max-width: 640px) { .ant-drawer .ant-drawer-close.ant-drawer-close-end { margin-inline-start: 8px; } }
 .drawer-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .drawer-head-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .drawer-head-title { flex: 0 1 auto; min-width: 0; overflow: hidden; }
@@ -631,6 +666,18 @@ button.row-expand:focus-visible { outline: 2px solid var(--ant-color-primary); o
 .entity-card-actions:only-child > .ant-btn:only-child { flex: 1 1 auto; }
 .entity-card-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
 .entity-card-actions:only-child { flex: 1 1 auto; } /* no note: the controls own the row (a full-width input fits) */
+/* Two buttons share the footer's width, half each, so they start and end on the same lines in every card of the row (UX20).
+   In a narrow card they stand under each other at full width, in all cards alike, as on a phone; a label that is longer
+   than half moves to a line of its own. A link beside a button keeps its own width, and in a wide card (over 640 px) both
+   buttons do: a bar of 400 px is no button. */
+@media (min-width: 641px) {
+  .entity-card-footer { container: card-footer / inline-size; }
+  @container card-footer (max-width: 640px) {
+    .entity-card-actions:has(> .ant-btn:first-child + .ant-btn:last-child):not(:has(> .ant-btn-variant-link)) { flex: 1 1 100%; }
+    .entity-card-actions:has(> .ant-btn:first-child + .ant-btn:last-child):not(:has(> .ant-btn-variant-link)) > .ant-btn { flex: 1 1 calc(50% - 5px); min-width: max-content; padding-inline: 8px; }
+  }
+  @container card-footer (max-width: 290px) { .entity-card-actions:has(> .ant-btn:first-child + .ant-btn:last-child):not(:has(> .ant-btn-variant-link)) > .ant-btn { flex-basis: 100%; } }
+}
 
 /* With a picture (cover), the name and the status sit under it (UX41). */
 .entity-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
